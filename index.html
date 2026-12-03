@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>日本語教育・研究活動スケジュール管理（その2）</title>
+    <title>日本語教育・研究活動スケジュール管理</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -38,7 +38,7 @@
             <div class="flex-1 w-full border-l-8 border-indigo-800 pl-6">
                 <h1 class="text-2xl md:text-3xl font-black text-slate-900 flex flex-wrap items-center gap-3 tracking-tight">
                     日本語教育・研究活動スケジュール管理
-                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">その2 (261129版)</span>
+                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">261203-01版</span>
                     <span id="sync-status"></span>
                 </h1>
                 <p class="text-slate-500 mt-2 font-medium text-sm md:text-base">学会・論文・研究助成、および管理運営業務タスクを統合管理します。</p>
@@ -69,10 +69,6 @@
                 </div>
 
                 <div class="flex flex-wrap justify-end items-center gap-2 w-full lg:w-auto">
-                    <button id="migrate-v1-btn" type="button" onclick="migrateFromV1()" class="hidden bg-amber-50 text-amber-800 px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-300 hover:bg-amber-100 transition shadow-sm flex items-center gap-1.5" title="旧ツール(v1)に保存されているデータを安全にコピーします">
-                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                        旧版(v1)からデータ移行
-                    </button>
                     <button type="button" onclick="exportToExcel()" class="bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-emerald-700 transition shadow-sm flex items-center gap-1.5" title="全プロジェクトとタスクをExcel(.xlsx)形式でバックアップします">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                         Excelバックアップ
@@ -148,11 +144,19 @@
                             <option value="査読無" selected>査読無</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-1">予稿集ページ</label>
-                        <input type="text" id="simConfPages" placeholder="例: pp.12-15" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">予稿掲載誌名</label>
+                        <input type="text" id="simConfProceedingsName" placeholder="例: 日本語教育学会2026年度春季大会予稿集" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     </div>
-                    <div>
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">掲載ページ（開始・終了）</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="simConfPageStart" placeholder="開始 (例: 12)" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                            <span class="text-slate-400 font-bold">〜</span>
+                            <input type="text" id="simConfPageEnd" placeholder="終了 (例: 15)" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2">
                         <label class="block text-xs font-bold text-slate-500 mb-1">開催地</label>
                         <input type="text" id="simConfLocation" placeholder="オンライン, 東京など" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     </div>
@@ -413,12 +417,12 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
         // ★★★ 【管理者設定】★★★
         const ADMIN_EMAILS = [
-            "nakagawabackup@gmail.com", 
+            "nakagawabackup@gmail.com",
             "nakagawa@example.com"
         ];
 
@@ -437,11 +441,11 @@
         window.isAdmin = false;
         window.forceAdmin = false; 
         window.vaultExpandedIds = {}; // 保管庫内の展開状態を管理
+        window.achievementConfFormat = 'conference'; // 業績リストの学会発表形式 ('conference' | 'proceedings')
         
-        // v2専用の保存領域（旧版v1とは完全分離）
-        const OLD_APP_ID = 'academic_manager_v1';
-const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'academic_manager_v1';
-const LOCAL_STORAGE_KEY = 'academic_projects_v1';
+        // 既存データと完全互換の保存領域
+        const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'academic_manager_v1'; 
+        const LOCAL_STORAGE_KEY = 'academic_projects_v1';
 
         window.escapeHtml = (str) => {
             if (str == null) return '';
@@ -450,6 +454,36 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                 return escapeMap[match];
             });
         };
+
+        // 学会発表の開始・終了ページを整形するヘルパー（旧pagesフィールドにも後方互換対応）
+        function getConferencePageRange(proj) {
+            let start = (proj.pageStart || '').trim();
+            let end = (proj.pageEnd || '').trim();
+            if (!start && !end && proj.pages) {
+                const m = String(proj.pages).match(/(\d+)\s*[-〜~–]\s*(\d+)/);
+                if (m) {
+                    start = m[1];
+                    end = m[2];
+                }
+            }
+            return { start, end };
+        }
+
+        function formatProjectPages(proj) {
+            if (proj.projectType === 'conference') {
+                const start = (proj.pageStart || '').trim();
+                const end = (proj.pageEnd || '').trim();
+                if (start && end) {
+                    return start === end ? `p.${start}` : `pp.${start}-${end}`;
+                } else if (start) {
+                    return `p.${start}`;
+                } else if (end) {
+                    return `p.${end}`;
+                }
+                return (proj.pages || '').trim();
+            }
+            return (proj.pages || '').trim();
+        }
 
         // 学会発表タスクテンプレート（base: 'start' または 'end'）
         const TASK_TEMPLATES_CONF = [
@@ -618,46 +652,6 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
             });
         };
 
-        // 旧版(v1)からのワンクリックデータ移行
-        window.migrateFromV1 = async () => {
-            if (!currentUser || currentUser.isAnonymous) {
-                await window.customAlert("旧版(v1)からのデータ移行を行うには、旧版と同じGoogleアカウントでログインしてください。");
-                return;
-            }
-            const ok = await window.customConfirm("旧版(v1)に保存されているプロジェクト（進行中・完了・保留）を「その2」へコピーします。\n※旧版のデータは変更・削除されません。\n※すでに同じIDのデータがある場合は重複せずスキップされます。\n\n実行しますか？");
-            if (!ok) return;
-
-            try {
-                const oldRef = collection(db, 'artifacts', OLD_APP_ID, 'users', currentUser.uid, 'projects');
-                const snap = await getDocs(oldRef);
-                if (snap.empty) {
-                    await window.customAlert("旧版(v1)にデータが見つかりませんでした。");
-                    return;
-                }
-
-                const existingIds = new Set(window.projects.map(p => p.id));
-                let importedCount = 0;
-                let skippedCount = 0;
-
-                for (const d of snap.docs) {
-                    if (existingIds.has(d.id)) {
-                        skippedCount++;
-                        continue;
-                    }
-                    const data = d.data();
-                    const newProj = { ...data, id: d.id };
-                    const newDocRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'projects', d.id);
-                    await setDoc(newDocRef, newProj);
-                    importedCount++;
-                }
-
-                await window.customAlert(`データ移行が完了しました。\n・新規コピー：${importedCount} 件\n・重複スキップ：${skippedCount} 件`);
-            } catch (e) {
-                console.error("Migration error:", e);
-                await window.customAlert("移行中にエラーが発生しました。通信環境やログイン状態を確認してください。");
-            }
-        };
-
         // Excelバックアップ書き出し（2シート構成・全ステータス）
         window.exportToExcel = async () => {
             if (typeof XLSX === 'undefined') {
@@ -682,6 +676,7 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                     } else {
                         person = p.presentationStatus || '';
                     }
+                    const pageRange = p.projectType === 'conference' ? getConferencePageRange(p) : { start: '', end: '' };
                     return {
                         'ステータス': getStatusLabel(p.status),
                         '種別': getProjectTypeLabel(p.projectType),
@@ -691,7 +686,10 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                         '発表者・著者・担当者': person,
                         '査読': (p.projectType === 'conference' || p.projectType === 'paper') ? (p.peerReview || '査読無') : '',
                         '開催地・規定メモ': p.location || '',
-                        '予稿集・論文集ページ': p.pages || '',
+                        '予稿掲載誌名': p.projectType === 'conference' ? (p.proceedingsName || '') : '',
+                        '開始ページ': pageRange.start,
+                        '終了ページ': pageRange.end,
+                        '掲載ページ（整形）': formatProjectPages(p),
                         '開始日・〆切日': p.startDate || '',
                         '終了日': p.endDate || p.startDate || '',
                         '重要度': getImportanceLabel(p.importance),
@@ -728,11 +726,11 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                 const wsProj = XLSX.utils.json_to_sheet(projRows);
                 const wsTask = XLSX.utils.json_to_sheet(taskRows.length > 0 ? taskRows : [{ 'メッセージ': 'タスクはありません' }]);
 
-                // 見やすいように列幅を調整
                 wsProj['!cols'] = [
                     { wch: 10 }, { wch: 18 }, { wch: 28 }, { wch: 30 }, { wch: 14 },
-                    { wch: 22 }, { wch: 10 }, { wch: 20 }, { wch: 14 }, { wch: 13 },
-                    { wch: 13 }, { wch: 10 }, { wch: 10 }, { wch: 28 }, { wch: 30 }, { wch: 8 }
+                    { wch: 22 }, { wch: 10 }, { wch: 20 }, { wch: 28 }, { wch: 11 },
+                    { wch: 11 }, { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 10 },
+                    { wch: 10 }, { wch: 28 }, { wch: 30 }, { wch: 8 }
                 ];
                 wsTask['!cols'] = [
                     { wch: 28 }, { wch: 14 }, { wch: 18 }, { wch: 10 }, { wch: 32 },
@@ -766,7 +764,6 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
             
             const userSpan = document.getElementById('user-info');
             const testBtn = document.getElementById('test-admin-btn');
-            const migrateBtn = document.getElementById('migrate-v1-btn');
             if (!userSpan) return;
 
             if (currentUser && !currentUser.isAnonymous) {
@@ -774,13 +771,11 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                     ? ' <span class="bg-rose-100 text-rose-700 text-xs px-2 py-0.5 rounded-full border border-rose-200">管理者モード</span>' 
                     : ` <span class="bg-slate-100 text-slate-500 text-xs px-2 py-0.5 rounded-full border border-slate-200" title="管理者にするにはコード内の ADMIN_EMAILS に ${window.escapeHtml(currentUser.email)} を追加してください">一般ユーザー</span>`;
                 userSpan.innerHTML = `<svg class="w-4 h-4 text-indigo-800" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg> <span class="font-bold text-indigo-800">${window.escapeHtml(currentUser.displayName || currentUser.email || 'ユーザー')}</span> <span class="font-normal text-slate-500">さん</span>${adminBadge}`;
-                if (migrateBtn) migrateBtn.classList.remove('hidden');
             } else {
                  const adminBadge = window.isAdmin 
                     ? ' <span class="bg-rose-100 text-rose-700 text-xs px-2 py-0.5 rounded-full border border-rose-200">管理者モード(テスト)</span>' 
                     : '';
                  userSpan.innerHTML = `同期機能は未ログイン(または匿名)です${adminBadge}`;
-                 if (migrateBtn) migrateBtn.classList.add('hidden');
             }
 
             if (window.isAdmin && testBtn) {
@@ -960,7 +955,7 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
             const type = document.querySelector('input[name="projType"]:checked').value;
             const projImportance = document.querySelector('input[name="simProjImportance"]:checked').value;
             
-            let name, title = '', format = '', status = '', peerReview = '査読無', url = '', location = '', pages = '', startDate, endDate, memo = '', templates = [], pi = '', coi = '', collab = '';
+            let name, title = '', format = '', status = '', peerReview = '査読無', url = '', location = '', pages = '', proceedingsName = '', pageStart = '', pageEnd = '', startDate, endDate, memo = '', templates = [], pi = '', coi = '', collab = '';
             let customTasks = [];
 
             if (type === 'conference') {
@@ -969,7 +964,9 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                 format = document.getElementById('simConfFormat').value;
                 status = document.getElementById('simConfStatus').value;
                 peerReview = document.getElementById('simConfPeerReview').value;
-                pages = document.getElementById('simConfPages').value;
+                proceedingsName = document.getElementById('simConfProceedingsName').value.trim();
+                pageStart = document.getElementById('simConfPageStart').value.trim();
+                pageEnd = document.getElementById('simConfPageEnd').value.trim();
                 url = document.getElementById('simConfUrl').value;
                 location = document.getElementById('simConfLocation').value || '';
                 memo = document.getElementById('simConfMemo').value;
@@ -1069,7 +1066,9 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
             const newProj = {
                 id: 'p_' + Math.random().toString(36).substr(2, 9),
                 projectType: type, name, presentationTitle: title, presentationFormat: format,
-                presentationStatus: status, pi, coi, collab, peerReview, pages, memo, url, location, startDate, endDate, tasks, 
+                presentationStatus: status, pi, coi, collab, peerReview, pages,
+                proceedingsName, pageStart, pageEnd,
+                memo, url, location, startDate, endDate, tasks, 
                 importance: projImportance,
                 isExpanded: true, status: 'active', attachments: []
             };
@@ -1081,7 +1080,7 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
             
             // リセット
             const formIds = [
-                'simConfName', 'simConfTitle', 'simConfStatus', 'simConfPages', 'simConfUrl', 'simConfLocation', 'simConfMemo', 'simConfStartDate', 'simConfEndDate',
+                'simConfName', 'simConfTitle', 'simConfStatus', 'simConfProceedingsName', 'simConfPageStart', 'simConfPageEnd', 'simConfUrl', 'simConfLocation', 'simConfMemo', 'simConfStartDate', 'simConfEndDate',
                 'simAttName', 'simAttLocation', 'simAttUrl', 'simAttMemo', 'simAttStartDate', 'simAttEndDate',
                 'simPaperName', 'simPaperTitle', 'simPaperStatus', 'simPaperPages', 'simPaperUrl', 'simPaperLocation', 'simPaperMemo', 'simPaperStartDate',
                 'simGrantName', 'simGrantTitle', 'simGrantPI', 'simGrantCoI', 'simGrantCollab', 'simGrantUrl', 'simGrantMemo', 'simGrantStartDate',
@@ -1262,8 +1261,7 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
             if(!(await window.customConfirm('この添付ファイル・リンクを削除しますか？'))) return;
             const p = window.projects.find(x => x.id === pid); if(!p || !p.attachments) return;
             const att = p.attachments.find(a => a.id === attId);
-            // 旧版(v1)から引き継いだStorageファイルは旧版保護のため本体削除を行わない
-            if (att && att.type === 'file' && att.storagePath && window.isAdmin && currentUser && !att.storagePath.includes(OLD_APP_ID)) {
+            if (att && att.type === 'file' && att.storagePath && window.isAdmin && currentUser) {
                 try { await deleteObject(ref(storage, att.storagePath)); } catch(e) { console.warn("ファイル削除エラー:", e); }
             }
             p.attachments = p.attachments.filter(a => a.id !== attId);
@@ -1283,7 +1281,19 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                     const titleEl = document.getElementById(`editTitle_${id}`); if (titleEl) p.presentationTitle = titleEl.value;
                     const fmtEl = document.getElementById(`editFormat_${id}`); if (fmtEl) p.presentationFormat = fmtEl.value;
                     const urlEl = document.getElementById(`editUrl_${id}`); if (urlEl) p.url = urlEl.value;
-                    const pagesEl = document.getElementById(`editPages_${id}`); if (pagesEl) p.pages = pagesEl.value;
+                    
+                    if (p.projectType === 'conference') {
+                        const procEl = document.getElementById(`editProceedingsName_${id}`); if (procEl) p.proceedingsName = procEl.value.trim();
+                        const pStartEl = document.getElementById(`editPageStart_${id}`); if (pStartEl) p.pageStart = pStartEl.value.trim();
+                        const pEndEl = document.getElementById(`editPageEnd_${id}`); if (pEndEl) p.pageEnd = pEndEl.value.trim();
+                        if (p.pageStart || p.pageEnd) {
+                            p.pages = formatProjectPages(p);
+                        } else {
+                            p.pages = '';
+                        }
+                    } else {
+                        const pagesEl = document.getElementById(`editPages_${id}`); if (pagesEl) p.pages = pagesEl.value;
+                    }
                     
                     if (p.projectType === 'grant') {
                         const piEl = document.getElementById(`editGrantPI_${id}`); if(piEl) p.pi = piEl.value;
@@ -1320,7 +1330,7 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                     if(currentUser){ 
                         if (p.attachments && window.isAdmin) {
                             for (const att of p.attachments) { 
-                                if (att.type === 'file' && att.storagePath && !att.storagePath.includes(OLD_APP_ID)) { 
+                                if (att.type === 'file' && att.storagePath) { 
                                     try { await deleteObject(ref(storage, att.storagePath)); } catch(e){} 
                                 } 
                             }
@@ -1345,20 +1355,50 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
 
         window.switchTab = (id) => { window.currentTab = id; window.render(); };
         window.setTimelineFilter = (filter) => { window.timelineFilter = filter; window.render(); };
+        window.setAchievementConfFormat = (fmt) => { window.achievementConfFormat = fmt; window.render(); };
 
-        // 業績リスト出力（予稿集・論文集ページ対応、学会参加(発表無し)は除外）
+        function formatConferenceDateRange(startDate, endDate) {
+            if (!startDate) return '';
+            const sParts = startDate.split('-');
+            if (sParts.length !== 3) return startDate;
+            const sy = parseInt(sParts[0], 10), sm = parseInt(sParts[1], 10), sd = parseInt(sParts[2], 10);
+            const startStr = `${sy}年${sm}月${sd}日`;
+            if (!endDate || endDate === startDate) return startStr;
+            const eParts = endDate.split('-');
+            if (eParts.length !== 3) return startStr;
+            const ey = parseInt(eParts[0], 10), em = parseInt(eParts[1], 10), ed = parseInt(eParts[2], 10);
+            if (sy === ey) {
+                return `${startStr}～${em}月${ed}日`;
+            }
+            return `${startStr}～${ey}年${em}月${ed}日`;
+        }
+
+        // 業績リスト出力（学会ベース / 予稿ベース切替対応、学会参加(発表無し)は除外）
         window.generateAchievementText = () => {
             const completed = window.projects.filter(p => p.status === 'completed');
             let text = "■ 学会発表\n";
             completed.filter(p => p.projectType === 'conference').forEach(p => {
                 const yr = p.startDate ? new Date(p.startDate).getFullYear() : '年不明';
-                const pagePart = p.pages && p.pages.trim() ? `, ${p.pages.trim()}` : '';
-                text += `${p.presentationStatus || '(発表者)'}（${yr}）「${p.presentationTitle || '(題名)'}」${p.name}${pagePart}\n`;
+                if (window.achievementConfFormat === 'proceedings') {
+                    // 予稿ベース（掲載誌名・掲載ページ）
+                    const journalPart = p.proceedingsName && p.proceedingsName.trim() ? `『${p.proceedingsName.trim()}』` : p.name;
+                    const formattedPages = formatProjectPages(p);
+                    const pagePart = formattedPages ? `, ${formattedPages}` : '';
+                    text += `${p.presentationStatus || '(発表者)'}（${yr}）「${p.presentationTitle || '(題名)'}」${journalPart}${pagePart}\n`;
+                } else {
+                    // 学会ベース（開催日時・会場）
+                    const dateStr = formatConferenceDateRange(p.startDate, p.endDate);
+                    const locStr = p.location && p.location.trim() ? p.location.trim() : '';
+                    const detailItems = [dateStr, locStr].filter(Boolean);
+                    const detailPart = detailItems.length > 0 ? `（${detailItems.join('，')}）` : '';
+                    text += `${p.presentationStatus || '(発表者)'}（${yr}）「${p.presentationTitle || '(題名)'}」${p.name}${detailPart}\n`;
+                }
             });
             text += "\n■ 論文\n";
             completed.filter(p => p.projectType === 'paper').forEach(p => {
                 const yr = p.startDate ? new Date(p.startDate).getFullYear() : '年不明';
-                const pagePart = p.pages && p.pages.trim() ? `, ${p.pages.trim()}` : '';
+                const formattedPages = formatProjectPages(p);
+                const pagePart = formattedPages ? `, ${formattedPages}` : '';
                 text += `${p.presentationStatus || '(著者)'}（${yr}）「${p.presentationTitle || '(題名)'}」『${p.name}』${pagePart}\n`;
             });
             return text;
@@ -1371,8 +1411,8 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
 
         // 共通のプロジェクト編集フォームHTML生成（プロジェクト管理・保管庫の両方で使用）
         function buildEditFormHtml(proj) {
-            const hasPages = proj.projectType === 'conference' || proj.projectType === 'paper';
             const hasEndDate = proj.projectType === 'conference' || proj.projectType === 'attendance';
+            const confRange = proj.projectType === 'conference' ? getConferencePageRange(proj) : { start: '', end: '' };
             return `<div class="p-4 bg-slate-50 border-b border-slate-200 text-sm">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
                     <div>名称: <input type="text" id="editName_${proj.id}" value="${window.escapeHtml(proj.name)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
@@ -1388,12 +1428,22 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                         <div>協力者: <input type="text" id="editGrantCollab_${proj.id}" value="${window.escapeHtml(proj.collab)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
                     ` : proj.projectType === 'custom' ? `
                         <div class="md:col-span-3">担当者: <input type="text" id="editCustomPerson_${proj.id}" value="${window.escapeHtml(proj.pi)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                    ` : proj.projectType !== 'attendance' ? `
-                        <div class="md:col-span-2">発表者・著者: <input type="text" id="editStatus_${proj.id}" value="${window.escapeHtml(proj.presentationStatus)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : proj.projectType === 'conference' ? `
+                        <div class="md:col-span-3">発表者: <input type="text" id="editStatus_${proj.id}" value="${window.escapeHtml(proj.presentationStatus)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : proj.projectType === 'paper' ? `
+                        <div class="md:col-span-2">著者: <input type="text" id="editStatus_${proj.id}" value="${window.escapeHtml(proj.presentationStatus)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                        <div>論文集ページ: <input type="text" id="editPages_${proj.id}" value="${window.escapeHtml(proj.pages || '')}" placeholder="例: pp.91-98" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
                     ` : ''}
 
-                    ${hasPages ? `
-                        <div>${proj.projectType === 'conference' ? '予稿集ページ' : '論文集ページ'}: <input type="text" id="editPages_${proj.id}" value="${window.escapeHtml(proj.pages || '')}" placeholder="例: pp.12-15" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ${proj.projectType === 'conference' ? `
+                        <div class="md:col-span-2">予稿掲載誌名: <input type="text" id="editProceedingsName_${proj.id}" value="${window.escapeHtml(proj.proceedingsName || '')}" placeholder="例: 日本語教育学会2026年度春季大会予稿集" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                        <div>掲載ページ（開始・終了）:
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="editPageStart_${proj.id}" value="${window.escapeHtml(confRange.start)}" placeholder="開始" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500">
+                                <span class="text-slate-400 font-bold">〜</span>
+                                <input type="text" id="editPageEnd_${proj.id}" value="${window.escapeHtml(confRange.end)}" placeholder="終了" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
                     ` : ''}
 
                     ${(proj.projectType === 'conference' || proj.projectType === 'paper') ? `
@@ -1519,7 +1569,9 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                 }
                 const displayPerson = personInfo ? ` | 👤 ${window.escapeHtml(personInfo)}` : '';
                 const displayLocation = (proj.location && proj.projectType !== 'paper') ? ` | 📍 ${window.escapeHtml(proj.location)}` : '';
-                const displayPages = (proj.pages && (proj.projectType === 'conference' || proj.projectType === 'paper')) ? ` | 📖 ${window.escapeHtml(proj.pages)}` : '';
+                const displayProc = (proj.projectType === 'conference' && proj.proceedingsName) ? ` | 📘 ${window.escapeHtml(proj.proceedingsName)}` : '';
+                const formattedPages = (proj.projectType === 'conference' || proj.projectType === 'paper') ? formatProjectPages(proj) : '';
+                const displayPages = formattedPages ? ` | 📖 ${window.escapeHtml(formattedPages)}` : '';
 
                 let impBadge = '';
                 let impBorder = 'border-slate-200';
@@ -1553,7 +1605,7 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                                     ${proj.projectType === 'conference' || proj.projectType === 'paper' ? `<span class="text-[10px] px-1.5 py-0.5 rounded border inline-flex items-center gap-0.5 ${proj.peerReview === '査読有' ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-500 border-slate-200'} ml-2 font-bold">${proj.peerReview === '査読有' ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>' : ''}${window.escapeHtml(proj.peerReview) || '査読無'}</span>` : ''}
                                     ${proj.url ? `<a href="${window.escapeHtml(proj.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="ml-2 text-slate-400 hover:text-blue-600 transition" title="公式サイトを開く"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></a>` : ''}
                                 </h3>
-                                <div class="text-xs text-slate-500 mt-1">${window.escapeHtml(proj.startDate)}${proj.endDate && proj.endDate !== proj.startDate ? ` 〜 ${window.escapeHtml(proj.endDate)}` : ''}${displayPerson}${displayLocation}${displayPages}${proj.presentationTitle ? ` | ${window.escapeHtml(proj.presentationTitle)}` : ''}</div>
+                                <div class="text-xs text-slate-500 mt-1">${window.escapeHtml(proj.startDate)}${proj.endDate && proj.endDate !== proj.startDate ? ` 〜 ${window.escapeHtml(proj.endDate)}` : ''}${displayPerson}${displayLocation}${displayProc}${displayPages}${proj.presentationTitle ? ` | ${window.escapeHtml(proj.presentationTitle)}` : ''}</div>
                             </div>
                         </div>
                         <div class="flex items-center gap-4 mt-3 sm:mt-0 font-bold">
@@ -1759,7 +1811,8 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                     } else if (p.projectType !== 'attendance') {
                         personInfo = p.presentationStatus || '';
                     }
-                    const displayPages = (p.pages && (p.projectType === 'conference' || p.projectType === 'paper')) ? ` | 📖 ${window.escapeHtml(p.pages)}` : '';
+                    const formattedPages = (p.projectType === 'conference' || p.projectType === 'paper') ? formatProjectPages(p) : '';
+                    const displayPages = formattedPages ? ` | 📖 ${window.escapeHtml(formattedPages)}` : '';
 
                     return `<div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
                         ${p.isEditing ? buildEditFormHtml(p) : `
@@ -1796,7 +1849,12 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
                                 ${p.presentationTitle ? `<div><span class="font-bold text-slate-500">タイトル：</span>${window.escapeHtml(p.presentationTitle)}</div>` : ''}
                                 ${personInfo ? `<div><span class="font-bold text-slate-500">発表者・著者・担当：</span>${window.escapeHtml(personInfo)}</div>` : ''}
                                 ${p.location ? `<div><span class="font-bold text-slate-500">${p.projectType === 'paper' ? '規定メモ' : '開催地・場所'}：</span>${window.escapeHtml(p.location)}</div>` : ''}
-                                ${(p.projectType === 'conference' || p.projectType === 'paper') ? `<div><span class="font-bold text-slate-500">${p.projectType === 'conference' ? '予稿集ページ' : '論文集ページ'}：</span>${p.pages ? window.escapeHtml(p.pages) : '<span class="text-slate-400">未入力（右上の「編集」から追記できます）</span>'}</div>` : ''}
+                                ${p.projectType === 'conference' ? `
+                                    <div><span class="font-bold text-slate-500">予稿掲載誌名：</span>${p.proceedingsName ? window.escapeHtml(p.proceedingsName) : '<span class="text-slate-400">未入力（右上の「編集」から追記できます）</span>'}</div>
+                                    <div><span class="font-bold text-slate-500">掲載ページ：</span>${formattedPages ? window.escapeHtml(formattedPages) : '<span class="text-slate-400">未入力（右上の「編集」から追記できます）</span>'}</div>
+                                ` : p.projectType === 'paper' ? `
+                                    <div><span class="font-bold text-slate-500">論文集ページ：</span>${formattedPages ? window.escapeHtml(formattedPages) : '<span class="text-slate-400">未入力（右上の「編集」から追記できます）</span>'}</div>
+                                ` : ''}
                                 ${p.url ? `<div><span class="font-bold text-slate-500">公式URL：</span><a href="${window.escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline break-all">${window.escapeHtml(p.url)}</a></div>` : ''}
                                 ${p.memo ? `<div class="bg-white p-2.5 rounded border border-slate-200 whitespace-pre-wrap"><span class="font-bold text-slate-500 block mb-0.5">メモ：</span>${window.escapeHtml(p.memo)}</div>` : ''}
                             </div>
@@ -1820,10 +1878,23 @@ const LOCAL_STORAGE_KEY = 'academic_projects_v1';
 
             container.innerHTML = `
                 <div class="bg-white border rounded-xl p-6 mb-6 shadow-sm">
-                    <h3 class="font-black mb-3 text-lg flex items-center gap-2">
-                        <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                        業績リスト プレビュー
-                    </h3>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                        <h3 class="font-black text-lg flex items-center gap-2">
+                            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            業績リスト プレビュー
+                        </h3>
+                        <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-1.5 rounded-lg border border-slate-200 text-xs">
+                            <span class="font-bold text-slate-500 px-1.5">学会発表の出力形式:</span>
+                            <label class="flex items-center gap-1.5 px-2.5 py-1 rounded cursor-pointer font-bold transition ${window.achievementConfFormat === 'conference' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200'}">
+                                <input type="radio" name="achConfFormat" value="conference" ${window.achievementConfFormat === 'conference' ? 'checked' : ''} onchange="setAchievementConfFormat('conference')" class="hidden">
+                                学会ベース（日時・会場）
+                            </label>
+                            <label class="flex items-center gap-1.5 px-2.5 py-1 rounded cursor-pointer font-bold transition ${window.achievementConfFormat === 'proceedings' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200'}">
+                                <input type="radio" name="achConfFormat" value="proceedings" ${window.achievementConfFormat === 'proceedings' ? 'checked' : ''} onchange="setAchievementConfFormat('proceedings')" class="hidden">
+                                予稿ベース（掲載誌・ページ）
+                            </label>
+                        </div>
+                    </div>
                     <textarea readonly class="w-full h-40 p-4 bg-slate-50 border rounded-lg text-sm font-mono mb-3 focus:outline-none text-slate-700 leading-relaxed">${window.escapeHtml(window.generateAchievementText())}</textarea>
                     <button type="button" onclick="downloadAchievement()" class="bg-slate-900 text-white px-6 py-2.5 rounded shadow hover:bg-slate-800 transition text-sm font-bold flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
