@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>日本語教育・研究活動スケジュール管理</title>
+    <title>日本語教育・研究活動スケジュール管理（その2）</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Noto Sans JP', sans-serif; background: #f8fafc; }
@@ -37,6 +38,7 @@
             <div class="flex-1 w-full border-l-8 border-indigo-800 pl-6">
                 <h1 class="text-2xl md:text-3xl font-black text-slate-900 flex flex-wrap items-center gap-3 tracking-tight">
                     日本語教育・研究活動スケジュール管理
+                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">その2 (261129版)</span>
                     <span id="sync-status"></span>
                 </h1>
                 <p class="text-slate-500 mt-2 font-medium text-sm md:text-base">学会・論文・研究助成、および管理運営業務タスクを統合管理します。</p>
@@ -54,7 +56,7 @@
             </div>
             
             <div class="flex flex-col items-end gap-2 shrink-0 w-full lg:w-auto mt-4 lg:mt-0">
-                <div id="auth-container" class="bg-white px-4 py-2 rounded-lg shadow-sm border border-slate-200 text-sm flex flex-wrap justify-end items-center gap-3 w-full lg:w-auto">
+                <div id="auth-container" class="bg-white px-4 py-2 rounded-lg shadow-sm border border-slate-200 text-sm flex flex-wrap justify-end items-center gap-2 w-full lg:w-auto">
                     <span id="user-info" class="text-slate-600 font-bold flex items-center gap-2">起動中...</span>
                     
                     <button id="test-admin-btn" type="button" onclick="activateTestAdmin()" class="bg-rose-50 text-rose-600 px-3 py-1.5 rounded flex items-center gap-1 text-xs font-bold border border-rose-200 hover:bg-rose-100 transition shadow-sm" title="実際のログインなしで管理者機能(ファイルUP)をテストします">
@@ -65,8 +67,19 @@
                     <button id="login-btn" type="button" class="bg-indigo-600 text-white px-4 py-1.5 rounded text-sm font-bold hover:bg-indigo-700 transition shadow hidden">Googleでログイン</button>
                     <button id="logout-btn" type="button" class="bg-slate-50 text-slate-600 px-4 py-1.5 rounded text-sm font-bold hover:bg-slate-100 transition border border-slate-200 hidden">ログアウト</button>
                 </div>
-                <div id="overview-stats" class="text-right text-sm text-slate-600 font-bold bg-white px-4 py-2 rounded-lg shadow-sm border border-slate-200 hidden md:block w-full lg:w-auto">
+
+                <div class="flex flex-wrap justify-end items-center gap-2 w-full lg:w-auto">
+                    <button id="migrate-v1-btn" type="button" onclick="migrateFromV1()" class="hidden bg-amber-50 text-amber-800 px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-300 hover:bg-amber-100 transition shadow-sm flex items-center gap-1.5" title="旧ツール(v1)に保存されているデータを安全にコピーします">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        旧版(v1)からデータ移行
+                    </button>
+                    <button type="button" onclick="exportToExcel()" class="bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-emerald-700 transition shadow-sm flex items-center gap-1.5" title="全プロジェクトとタスクをExcel(.xlsx)形式でバックアップします">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Excelバックアップ
+                    </button>
+                    <div id="overview-stats" class="text-right text-sm text-slate-600 font-bold bg-white px-4 py-1.5 rounded-lg shadow-sm border border-slate-200 hidden md:block">
                     </div>
+                </div>
             </div>
         </header>
 
@@ -84,6 +97,10 @@
                         <input type="radio" name="projType" value="conference" checked onchange="toggleFormMode()" class="w-4 h-4 text-blue-600 accent-blue-600">
                         🎤 学会発表
                     </label>
+                    <label class="flex items-center gap-2 font-bold text-sm cursor-pointer text-teal-800">
+                        <input type="radio" name="projType" value="attendance" onchange="toggleFormMode()" class="w-4 h-4 text-teal-600 accent-teal-600">
+                        🏫 学会参加（発表無し）
+                    </label>
                     <label class="flex items-center gap-2 font-bold text-sm cursor-pointer text-rose-800">
                         <input type="radio" name="projType" value="paper" onchange="toggleFormMode()" class="w-4 h-4 text-rose-600 accent-rose-600">
                         📄 論文投稿
@@ -98,6 +115,7 @@
                     </label>
                 </div>
 
+                <!-- 学会発表フォーム -->
                 <div id="form-conference" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                     <div class="lg:col-span-1">
                         <label class="block text-xs font-bold text-slate-500 mb-1">学会・大会名 <span class="text-red-500">*</span></label>
@@ -131,29 +149,64 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-1">公式サイトURL</label>
-                        <input type="url" id="simConfUrl" placeholder="https://..." class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">予稿集ページ</label>
+                        <input type="text" id="simConfPages" placeholder="例: pp.12-15" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-500 mb-1">開催地</label>
                         <input type="text" id="simConfLocation" placeholder="オンライン, 東京など" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     </div>
-                    <div class="lg:col-span-4">
-                        <label class="block text-xs font-bold text-slate-500 mb-1">メモ（自由記述）</label>
-                        <textarea id="simConfMemo" placeholder="共同研究者への連絡事項、旅費の予算など自由にメモできます" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" rows="2"></textarea>
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">公式サイトURL</label>
+                        <input type="url" id="simConfUrl" placeholder="https://..." class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     </div>
                     <div class="flex gap-2 lg:col-span-2">
                         <div class="w-1/2">
-                            <label class="block text-xs font-bold text-slate-500 mb-1">実施日（期日） <span class="text-red-500">*</span></label>
-                            <input type="date" id="simConfStartDate" onchange="syncEndDate()" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                            <label class="block text-xs font-bold text-slate-500 mb-1">実施日（開始日） <span class="text-red-500">*</span></label>
+                            <input type="date" id="simConfStartDate" onchange="syncEndDate('simConfStartDate', 'simConfEndDate')" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                         </div>
                         <div class="w-1/2">
                             <label class="block text-xs font-bold text-slate-500 mb-1">終了日</label>
                             <input type="date" id="simConfEndDate" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                         </div>
                     </div>
+                    <div class="lg:col-span-4">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">メモ（自由記述）</label>
+                        <textarea id="simConfMemo" placeholder="共同研究者への連絡事項、旅費の予算など自由にメモできます" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" rows="2"></textarea>
+                    </div>
                 </div>
 
+                <!-- 学会参加（発表無し）フォーム -->
+                <div id="form-attendance" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">学会・大会名 <span class="text-red-500">*</span></label>
+                        <input type="text" id="simAttName" placeholder="例: 日本語教育学会 2026秋季大会" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                    </div>
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">開催地</label>
+                        <input type="text" id="simAttLocation" placeholder="オンライン, 大阪など" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                    </div>
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">公式サイトURL</label>
+                        <input type="url" id="simAttUrl" placeholder="https://..." class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                    </div>
+                    <div class="flex gap-2 lg:col-span-2">
+                        <div class="w-1/2">
+                            <label class="block text-xs font-bold text-slate-500 mb-1">実施日（開始日） <span class="text-red-500">*</span></label>
+                            <input type="date" id="simAttStartDate" onchange="syncEndDate('simAttStartDate', 'simAttEndDate')" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                        </div>
+                        <div class="w-1/2">
+                            <label class="block text-xs font-bold text-slate-500 mb-1">終了日</label>
+                            <input type="date" id="simAttEndDate" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                        </div>
+                    </div>
+                    <div class="lg:col-span-4">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">メモ（自由記述）</label>
+                        <textarea id="simAttMemo" placeholder="参加目的、聴講したいセッション、旅費の予算などをメモできます" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" rows="2"></textarea>
+                    </div>
+                </div>
+
+                <!-- 論文投稿フォーム -->
                 <div id="form-paper" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                     <div class="lg:col-span-1">
                         <label class="block text-xs font-bold text-slate-500 mb-1">投稿先（学会誌・紀要） <span class="text-red-500">*</span></label>
@@ -185,6 +238,14 @@
                         </select>
                     </div>
                     <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">論文集ページ</label>
+                        <input type="text" id="simPaperPages" placeholder="例: pp.91-98" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">目標投稿日(〆切) <span class="text-red-500">*</span></label>
+                        <input type="date" id="simPaperStartDate" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500">
+                    </div>
+                    <div class="lg:col-span-2">
                         <label class="block text-xs font-bold text-slate-500 mb-1">投稿規定・ガイドラインURL</label>
                         <input type="url" id="simPaperUrl" placeholder="https://..." class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500">
                     </div>
@@ -196,12 +257,9 @@
                         <label class="block text-xs font-bold text-slate-500 mb-1">メモ（自由記述）</label>
                         <textarea id="simPaperMemo" placeholder="共同研究者への連絡事項、提出時の注意事項など自由にメモできます" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500" rows="2"></textarea>
                     </div>
-                    <div class="lg:col-span-1">
-                        <label class="block text-xs font-bold text-slate-500 mb-1">目標投稿日(〆切) <span class="text-red-500">*</span></label>
-                        <input type="date" id="simPaperStartDate" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500">
-                    </div>
                 </div>
 
+                <!-- 研究助成フォーム -->
                 <div id="form-grant" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                     <div class="lg:col-span-1">
                         <label class="block text-xs font-bold text-slate-500 mb-1">助成金名 <span class="text-red-500">*</span></label>
@@ -223,20 +281,21 @@
                         <label class="block text-xs font-bold text-slate-500 mb-1">研究協力者</label>
                         <input type="text" id="simGrantCollab" placeholder="例: 佐藤, 鈴木" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
                     </div>
-                    <div class="lg:col-span-4">
+                    <div class="lg:col-span-3">
                         <label class="block text-xs font-bold text-slate-500 mb-1">公式サイト（募集要項）URL</label>
                         <input type="url" id="simGrantUrl" placeholder="https://..." class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
-                    </div>
-                    <div class="lg:col-span-4">
-                        <label class="block text-xs font-bold text-slate-500 mb-1">メモ（自由記述）</label>
-                        <textarea id="simGrantMemo" placeholder="助成金額の目安、学内〆切の特記事項などをメモできます" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" rows="2"></textarea>
                     </div>
                     <div class="lg:col-span-1">
                         <label class="block text-xs font-bold text-slate-500 mb-1">提出〆切日 <span class="text-red-500">*</span></label>
                         <input type="date" id="simGrantStartDate" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
                     </div>
+                    <div class="lg:col-span-4">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">メモ（自由記述）</label>
+                        <textarea id="simGrantMemo" placeholder="助成金額の目安、学内〆切の特記事項などをメモできます" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" rows="2"></textarea>
+                    </div>
                 </div>
 
+                <!-- 任意プロジェクトフォーム -->
                 <div id="form-custom" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                     <div class="lg:col-span-2">
                         <label class="block text-xs font-bold text-slate-500 mb-1">プロジェクト名（業務名など） <span class="text-red-500">*</span></label>
@@ -298,7 +357,7 @@
                     <label class="block text-xs font-bold text-slate-500 mb-2">プロジェクトの重要度（任意）</label>
                     <div class="flex flex-wrap gap-4">
                         <label class="flex items-center gap-1 text-sm font-medium cursor-pointer text-slate-600"><input type="radio" name="simProjImportance" value="" checked class="w-4 h-4"> 表示なし</label>
-                        <label class="flex items-center gap-1 text-sm font-bold cursor-pointer text-red-900"><input type="radio" name="simProjImportance" value="highest" class="w-4 h-4 accent-red-900"> 最重要</label>
+                        <label class="flex items-center gap-1 text-sm font-bold cursor-pointer text-rose-600"><input type="radio" name="simProjImportance" value="highest" class="w-4 h-4 accent-rose-600"> 最重要</label>
                         <label class="flex items-center gap-1 text-sm font-bold cursor-pointer text-orange-500"><input type="radio" name="simProjImportance" value="high" class="w-4 h-4 accent-orange-500"> 重要</label>
                         <label class="flex items-center gap-1 text-sm font-bold cursor-pointer text-yellow-600"><input type="radio" name="simProjImportance" value="low" class="w-4 h-4 accent-yellow-600"> やや重要</label>
                     </div>
@@ -354,12 +413,12 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
         // ★★★ 【管理者設定】★★★
         const ADMIN_EMAILS = [
-            "ここに実際のGmailアドレスを入力してください", 
+            "nakagawabackup@gmail.com", 
             "nakagawa@example.com"
         ];
 
@@ -377,9 +436,12 @@
         window.timelineFilter = 'all'; 
         window.isAdmin = false;
         window.forceAdmin = false; 
+        window.vaultExpandedIds = {}; // 保管庫内の展開状態を管理
         
-        const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'academic_manager_v1'; 
-        const LOCAL_STORAGE_KEY = 'academic_projects_v1';
+        // v2専用の保存領域（旧版v1とは完全分離）
+        const OLD_APP_ID = 'academic_manager_v1';
+const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'academic_manager_v1';
+const LOCAL_STORAGE_KEY = 'academic_projects_v1';
 
         window.escapeHtml = (str) => {
             if (str == null) return '';
@@ -389,43 +451,58 @@
             });
         };
 
+        // 学会発表タスクテンプレート（base: 'start' または 'end'）
         const TASK_TEMPLATES_CONF = [
-            { name: '入会手続き', offsetDays: -120 },
-            { name: '年会費支払い', offsetDays: -120 },
-            { name: '発表申し込み', offsetDays: -90 },
-            { name: '発表要旨の作成', offsetDays: -60 },
-            { name: '参加申し込み', offsetDays: -60 },
-            { name: '交通手段予約', offsetDays: -60 },
-            { name: '出張手続き', offsetDays: -30 },
-            { name: '発表予稿の作成', offsetDays: -30 },
-            { name: 'ポスター・スライドの作成', offsetDays: -21 },
-            { name: 'ポスターの印刷・発注', offsetDays: -14 }
+            { name: '入会手続き', offsetDays: -120, base: 'start' },
+            { name: '年会費支払い', offsetDays: -120, base: 'start' },
+            { name: '発表申し込み', offsetDays: -90, base: 'start' },
+            { name: '発表要旨の作成', offsetDays: -60, base: 'start' },
+            { name: '参加申し込み', offsetDays: -60, base: 'start' },
+            { name: '交通手段予約', offsetDays: -60, base: 'start' },
+            { name: '出張手続き', offsetDays: -30, base: 'start' },
+            { name: '発表予稿の作成', offsetDays: -30, base: 'start' },
+            { name: 'ポスター・スライドの作成', offsetDays: -21, base: 'start' },
+            { name: 'ポスターの印刷・発注', offsetDays: -14, base: 'start' },
+            { name: '事後精算', offsetDays: 3, base: 'end' },
+            { name: '報告書提出', offsetDays: 3, base: 'end' }
+        ];
+
+        // 学会参加（発表無し）タスクテンプレート
+        const TASK_TEMPLATES_ATTENDANCE = [
+            { name: '入会手続き', offsetDays: -120, base: 'start' },
+            { name: '年会費支払い', offsetDays: -120, base: 'start' },
+            { name: '参加申し込み', offsetDays: -60, base: 'start' },
+            { name: '参加費支払い', offsetDays: -60, base: 'start' },
+            { name: '交通手段予約', offsetDays: -60, base: 'start' },
+            { name: '出張手続き', offsetDays: -30, base: 'start' },
+            { name: '事後精算', offsetDays: 3, base: 'end' },
+            { name: '報告書提出', offsetDays: 3, base: 'end' }
         ];
 
         const TASK_TEMPLATES_PAPER = [
-            { name: '構想・データ整理の完了', offsetDays: -90 },
-            { name: '先行研究の収集・整理', offsetDays: -60 },
-            { name: '本文執筆（分析・結果 / 実践内容）', offsetDays: -45 },
-            { name: '本文執筆（考察・結論）', offsetDays: -30 },
-            { name: '初稿完成・共同研究者へ確認依頼', offsetDays: -21 },
-            { name: 'フィードバック反映', offsetDays: -14 },
-            { name: '指定フォーマットへの流し込み', offsetDays: -10 },
-            { name: '引用モレ・参考文献リストの書式確認', offsetDays: -5 },
-            { name: '最終確認（文字数上限・図表番号等）', offsetDays: -2 },
-            { name: '論文投稿完了（システム登録または郵送）', offsetDays: 0 }
+            { name: '構想・データ整理の完了', offsetDays: -90, base: 'start' },
+            { name: '先行研究の収集・整理', offsetDays: -60, base: 'start' },
+            { name: '本文執筆（分析・結果 / 実践内容）', offsetDays: -45, base: 'start' },
+            { name: '本文執筆（考察・結論）', offsetDays: -30, base: 'start' },
+            { name: '初稿完成・共同研究者へ確認依頼', offsetDays: -21, base: 'start' },
+            { name: 'フィードバック反映', offsetDays: -14, base: 'start' },
+            { name: '指定フォーマットへの流し込み', offsetDays: -10, base: 'start' },
+            { name: '引用モレ・参考文献リストの書式確認', offsetDays: -5, base: 'start' },
+            { name: '最終確認（文字数上限・図表番号等）', offsetDays: -2, base: 'start' },
+            { name: '論文投稿完了（システム登録または郵送）', offsetDays: 0, base: 'start' }
         ];
 
         const TASK_TEMPLATES_GRANT = [
-            { name: '研究助成情報の収集・募集要項の読み込み', offsetDays: -90 },
-            { name: '研究構想の立案・ブレインストーミング', offsetDays: -75 },
-            { name: '共同研究者への打診・承諾の取り付け', offsetDays: -60 },
-            { name: '研究計画書（ドラフト）の作成開始', offsetDays: -45 },
-            { name: '経費（予算）の概算・見積もりの取得', offsetDays: -30 },
-            { name: '研究計画書の第一稿完成・推敲', offsetDays: -21 },
-            { name: '第三者（同僚等）へのレビュー依頼', offsetDays: -14 },
-            { name: 'レビューの反映・最終稿の作成', offsetDays: -7 },
-            { name: '学内・所属機関への事前提出（学内〆切）', offsetDays: -5 },
-            { name: '電子申請システムへの入力・アップロード', offsetDays: 0 }
+            { name: '研究助成情報の収集・募集要項の読み込み', offsetDays: -90, base: 'start' },
+            { name: '研究構想の立案・ブレインストーミング', offsetDays: -75, base: 'start' },
+            { name: '共同研究者への打診・承諾の取り付け', offsetDays: -60, base: 'start' },
+            { name: '研究計画書（ドラフト）の作成開始', offsetDays: -45, base: 'start' },
+            { name: '経費（予算）の概算・見積もりの取得', offsetDays: -30, base: 'start' },
+            { name: '研究計画書の第一稿完成・推敲', offsetDays: -21, base: 'start' },
+            { name: '第三者（同僚等）へのレビュー依頼', offsetDays: -14, base: 'start' },
+            { name: 'レビューの反映・最終稿の作成', offsetDays: -7, base: 'start' },
+            { name: '学内・所属機関への事前提出（学内〆切）', offsetDays: -5, base: 'start' },
+            { name: '電子申請システムへの入力・アップロード', offsetDays: 0, base: 'start' }
         ];
 
         const REVIEW_TASKS = [
@@ -450,6 +527,30 @@
             return completedAt < getJSTDateStr();
         }
 
+        function getProjectTypeLabel(type) {
+            const map = {
+                conference: '学会発表',
+                attendance: '学会参加（発表無し）',
+                paper: '論文投稿',
+                grant: '研究助成',
+                custom: '任意プロジェクト'
+            };
+            return map[type] || 'その他';
+        }
+
+        function getImportanceLabel(imp) {
+            if (imp === 'highest') return '最重要';
+            if (imp === 'high') return '重要';
+            if (imp === 'low') return 'やや重要';
+            return '';
+        }
+
+        function getStatusLabel(status) {
+            if (status === 'completed') return '完了';
+            if (status === 'pending') return '保留';
+            return '進行中';
+        }
+
         window.getGoogleCalendarUrl = function(taskName, dateStr, projName, title) {
             if (!dateStr) return '#';
             const d = new Date(dateStr);
@@ -458,11 +559,11 @@
             const text = encodeURIComponent(`[${projName}] ${taskName}`);
             const details = encodeURIComponent(`研究活動タスク管理ツールより。\n${title ? 'タイトル/詳細: ' + title : ''}`);
             return `https://www.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${formatDate(d)}/${formatDate(d2)}&details=${details}`;
-        }
+        };
 
-        window.syncEndDate = function() {
-            const startInput = document.getElementById('simConfStartDate');
-            const endInput = document.getElementById('simConfEndDate');
+        window.syncEndDate = function(startId = 'simConfStartDate', endId = 'simConfEndDate') {
+            const startInput = document.getElementById(startId);
+            const endInput = document.getElementById(endId);
             if (startInput && endInput && startInput.value) {
                 if (!endInput.value || new Date(endInput.value) < new Date(startInput.value)) {
                     endInput.value = startInput.value;
@@ -517,11 +618,143 @@
             });
         };
 
+        // 旧版(v1)からのワンクリックデータ移行
+        window.migrateFromV1 = async () => {
+            if (!currentUser || currentUser.isAnonymous) {
+                await window.customAlert("旧版(v1)からのデータ移行を行うには、旧版と同じGoogleアカウントでログインしてください。");
+                return;
+            }
+            const ok = await window.customConfirm("旧版(v1)に保存されているプロジェクト（進行中・完了・保留）を「その2」へコピーします。\n※旧版のデータは変更・削除されません。\n※すでに同じIDのデータがある場合は重複せずスキップされます。\n\n実行しますか？");
+            if (!ok) return;
+
+            try {
+                const oldRef = collection(db, 'artifacts', OLD_APP_ID, 'users', currentUser.uid, 'projects');
+                const snap = await getDocs(oldRef);
+                if (snap.empty) {
+                    await window.customAlert("旧版(v1)にデータが見つかりませんでした。");
+                    return;
+                }
+
+                const existingIds = new Set(window.projects.map(p => p.id));
+                let importedCount = 0;
+                let skippedCount = 0;
+
+                for (const d of snap.docs) {
+                    if (existingIds.has(d.id)) {
+                        skippedCount++;
+                        continue;
+                    }
+                    const data = d.data();
+                    const newProj = { ...data, id: d.id };
+                    const newDocRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'projects', d.id);
+                    await setDoc(newDocRef, newProj);
+                    importedCount++;
+                }
+
+                await window.customAlert(`データ移行が完了しました。\n・新規コピー：${importedCount} 件\n・重複スキップ：${skippedCount} 件`);
+            } catch (e) {
+                console.error("Migration error:", e);
+                await window.customAlert("移行中にエラーが発生しました。通信環境やログイン状態を確認してください。");
+            }
+        };
+
+        // Excelバックアップ書き出し（2シート構成・全ステータス）
+        window.exportToExcel = async () => {
+            if (typeof XLSX === 'undefined') {
+                await window.customAlert("Excel出力ライブラリの読み込みに失敗しました。ページを再読み込みしてください。");
+                return;
+            }
+            if (!window.projects || window.projects.length === 0) {
+                await window.customAlert("出力するデータがありません。");
+                return;
+            }
+
+            try {
+                const projRows = window.projects.map(p => {
+                    const total = (p.tasks || []).length;
+                    const done = (p.tasks || []).filter(t => t.completed).length;
+                    const prog = total > 0 ? Math.round((done / total) * 100) : 0;
+                    let person = '';
+                    if (p.projectType === 'grant') {
+                        person = [p.pi ? `代表:${p.pi}` : '', p.coi ? `分担:${p.coi}` : '', p.collab ? `協力:${p.collab}` : ''].filter(Boolean).join(' / ');
+                    } else if (p.projectType === 'custom') {
+                        person = p.pi || '';
+                    } else {
+                        person = p.presentationStatus || '';
+                    }
+                    return {
+                        'ステータス': getStatusLabel(p.status),
+                        '種別': getProjectTypeLabel(p.projectType),
+                        'プロジェクト名・学会名・投稿先': p.name || '',
+                        'タイトル・課題名': p.presentationTitle || '',
+                        '発表形式・原稿種別': p.presentationFormat || '',
+                        '発表者・著者・担当者': person,
+                        '査読': (p.projectType === 'conference' || p.projectType === 'paper') ? (p.peerReview || '査読無') : '',
+                        '開催地・規定メモ': p.location || '',
+                        '予稿集・論文集ページ': p.pages || '',
+                        '開始日・〆切日': p.startDate || '',
+                        '終了日': p.endDate || p.startDate || '',
+                        '重要度': getImportanceLabel(p.importance),
+                        '進捗率(%)': prog,
+                        'URL': p.url || '',
+                        'メモ': p.memo || '',
+                        '添付数': (p.attachments || []).length
+                    };
+                });
+
+                const taskRows = [];
+                window.projects.forEach(p => {
+                    const statusLabel = getStatusLabel(p.status);
+                    const typeLabel = getProjectTypeLabel(p.projectType);
+                    const impLabel = getImportanceLabel(p.importance);
+                    (p.tasks || []).forEach(t => {
+                        const priVal = t.priority || 0;
+                        const priStr = priVal === 3 ? '★★★' : priVal === 2 ? '★★' : priVal === 1 ? '★' : '';
+                        taskRows.push({
+                            'プロジェクト名': p.name || '',
+                            'プロジェクト状態': statusLabel,
+                            '種別': typeLabel,
+                            '重要度': impLabel,
+                            'タスク名': t.name || '',
+                            '期日': t.dueDate || '',
+                            '完了': t.completed ? '完了' : '未完了',
+                            '完了日': t.completedAt || '',
+                            '優先度': priStr
+                        });
+                    });
+                });
+
+                const wb = XLSX.utils.book_new();
+                const wsProj = XLSX.utils.json_to_sheet(projRows);
+                const wsTask = XLSX.utils.json_to_sheet(taskRows.length > 0 ? taskRows : [{ 'メッセージ': 'タスクはありません' }]);
+
+                // 見やすいように列幅を調整
+                wsProj['!cols'] = [
+                    { wch: 10 }, { wch: 18 }, { wch: 28 }, { wch: 30 }, { wch: 14 },
+                    { wch: 22 }, { wch: 10 }, { wch: 20 }, { wch: 14 }, { wch: 13 },
+                    { wch: 13 }, { wch: 10 }, { wch: 10 }, { wch: 28 }, { wch: 30 }, { wch: 8 }
+                ];
+                wsTask['!cols'] = [
+                    { wch: 28 }, { wch: 14 }, { wch: 18 }, { wch: 10 }, { wch: 32 },
+                    { wch: 13 }, { wch: 10 }, { wch: 13 }, { wch: 10 }
+                ];
+
+                XLSX.utils.book_append_sheet(wb, wsProj, 'プロジェクト一覧');
+                XLSX.utils.book_append_sheet(wb, wsTask, 'タスク一覧');
+
+                const todayCompact = getJSTDateStr().replace(/-/g, '');
+                XLSX.writeFile(wb, `研究スケジュール_バックアップ_${todayCompact}.xlsx`);
+            } catch (err) {
+                console.error("Excel export error:", err);
+                await window.customAlert("Excelファイルの作成中にエラーが発生しました。");
+            }
+        };
+
         window.activateTestAdmin = async () => {
             window.forceAdmin = true;
             updateAdminStatus();
             window.render();
-            await window.customAlert("テスト用の管理者モードをONにしました。\nプロジェクト管理タブを開き、各プロジェクトの詳細を開くと「⬆️ アップロード」ボタンが表示されます。");
+            await window.customAlert("テスト用の管理者モードをONにしました。\nプロジェクト管理タブや保管庫タブでプロジェクトを開くと「アップロード」ボタンが表示されます。");
         };
 
         function updateAdminStatus() {
@@ -533,18 +766,21 @@
             
             const userSpan = document.getElementById('user-info');
             const testBtn = document.getElementById('test-admin-btn');
+            const migrateBtn = document.getElementById('migrate-v1-btn');
             if (!userSpan) return;
 
             if (currentUser && !currentUser.isAnonymous) {
                 const adminBadge = window.isAdmin 
                     ? ' <span class="bg-rose-100 text-rose-700 text-xs px-2 py-0.5 rounded-full border border-rose-200">管理者モード</span>' 
-                    : ` <span class="bg-slate-100 text-slate-500 text-xs px-2 py-0.5 rounded-full border border-slate-200" title="管理者にするにはコード内の ADMIN_EMAILS に ${currentUser.email} を追加してください">一般ユーザー</span>`;
-                userSpan.innerHTML = `<svg class="w-4 h-4 text-indigo-800" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg> <span class="font-bold text-indigo-800">${currentUser.displayName || currentUser.email || 'ユーザー'}</span> <span class="font-normal text-slate-500">さん</span>${adminBadge}`;
+                    : ` <span class="bg-slate-100 text-slate-500 text-xs px-2 py-0.5 rounded-full border border-slate-200" title="管理者にするにはコード内の ADMIN_EMAILS に ${window.escapeHtml(currentUser.email)} を追加してください">一般ユーザー</span>`;
+                userSpan.innerHTML = `<svg class="w-4 h-4 text-indigo-800" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg> <span class="font-bold text-indigo-800">${window.escapeHtml(currentUser.displayName || currentUser.email || 'ユーザー')}</span> <span class="font-normal text-slate-500">さん</span>${adminBadge}`;
+                if (migrateBtn) migrateBtn.classList.remove('hidden');
             } else {
                  const adminBadge = window.isAdmin 
                     ? ' <span class="bg-rose-100 text-rose-700 text-xs px-2 py-0.5 rounded-full border border-rose-200">管理者モード(テスト)</span>' 
                     : '';
                  userSpan.innerHTML = `同期機能は未ログイン(または匿名)です${adminBadge}`;
+                 if (migrateBtn) migrateBtn.classList.add('hidden');
             }
 
             if (window.isAdmin && testBtn) {
@@ -612,6 +848,31 @@
             if (savedData) { 
                 try { 
                     window.projects = JSON.parse(savedData); 
+                    let migrated = false;
+                    window.projects.forEach(p => {
+                        if ((p.projectType === 'conference' || p.projectType === 'paper') && p.peerReview === '査読有') {
+                            let d = new Date(p.startDate);
+                            if (p.projectType === 'conference') {
+                                d.setDate(d.getDate() - 90);
+                            }
+                            d.setMonth(d.getMonth() + 2);
+                            const correctDueDate = d.toISOString().split('T')[0];
+
+                            const existingTask = p.tasks.find(t => t.name === '査読結果通知');
+                            if (!existingTask) {
+                                p.tasks.push({ id: 't_' + Math.random().toString(36).substr(2, 9), name: '査読結果通知', dueDate: correctDueDate, completed: false, priority: 0 });
+                                p.tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
+                                migrated = true;
+                            } else if (existingTask.dueDate !== correctDueDate) {
+                                existingTask.dueDate = correctDueDate;
+                                p.tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
+                                migrated = true;
+                            }
+                        }
+                    });
+                    if (migrated) {
+                        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(window.projects));
+                    }
                 } catch(e) { window.projects = []; } 
             }
             window.render();
@@ -624,6 +885,29 @@
                 let synced = [];
                 snapshot.forEach(document => { 
                     let p = { id: document.id, ...document.data() }; 
+                    if ((p.projectType === 'conference' || p.projectType === 'paper') && p.peerReview === '査読有') {
+                        let d = new Date(p.startDate);
+                        if (p.projectType === 'conference') {
+                            d.setDate(d.getDate() - 90);
+                        }
+                        d.setMonth(d.getMonth() + 2);
+                        const correctDueDate = d.toISOString().split('T')[0];
+
+                        const existingTask = p.tasks.find(t => t.name === '査読結果通知');
+                        let needsUpdate = false;
+                        if (!existingTask) {
+                            p.tasks.push({ id: 't_' + Math.random().toString(36).substr(2, 9), name: '査読結果通知', dueDate: correctDueDate, completed: false, priority: 0 });
+                            needsUpdate = true;
+                        } else if (existingTask.dueDate !== correctDueDate) {
+                            existingTask.dueDate = correctDueDate;
+                            needsUpdate = true;
+                        }
+                        
+                        if (needsUpdate) {
+                            p.tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
+                            setDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'projects', p.id), p);
+                        }
+                    }
                     synced.push(p); 
                 });
                 window.projects = synced;
@@ -660,6 +944,7 @@
         window.toggleFormMode = () => {
             const type = document.querySelector('input[name="projType"]:checked').value;
             document.getElementById('form-conference').classList.toggle('hidden', type !== 'conference');
+            document.getElementById('form-attendance').classList.toggle('hidden', type !== 'attendance');
             document.getElementById('form-paper').classList.toggle('hidden', type !== 'paper');
             document.getElementById('form-grant').classList.toggle('hidden', type !== 'grant');
             document.getElementById('form-custom').classList.toggle('hidden', type !== 'custom');
@@ -675,7 +960,7 @@
             const type = document.querySelector('input[name="projType"]:checked').value;
             const projImportance = document.querySelector('input[name="simProjImportance"]:checked').value;
             
-            let name, title = '', format = '', status = '', peerReview = '査読無', url = '', location = '', startDate, endDate, memo = '', templates = [], pi = '', coi = '', collab = '';
+            let name, title = '', format = '', status = '', peerReview = '査読無', url = '', location = '', pages = '', startDate, endDate, memo = '', templates = [], pi = '', coi = '', collab = '';
             let customTasks = [];
 
             if (type === 'conference') {
@@ -684,18 +969,28 @@
                 format = document.getElementById('simConfFormat').value;
                 status = document.getElementById('simConfStatus').value;
                 peerReview = document.getElementById('simConfPeerReview').value;
+                pages = document.getElementById('simConfPages').value;
                 url = document.getElementById('simConfUrl').value;
                 location = document.getElementById('simConfLocation').value || '';
                 memo = document.getElementById('simConfMemo').value;
                 startDate = document.getElementById('simConfStartDate').value; 
                 endDate = document.getElementById('simConfEndDate').value || startDate;
                 templates = TASK_TEMPLATES_CONF;
+            } else if (type === 'attendance') {
+                name = document.getElementById('simAttName').value;
+                location = document.getElementById('simAttLocation').value || '';
+                url = document.getElementById('simAttUrl').value;
+                memo = document.getElementById('simAttMemo').value;
+                startDate = document.getElementById('simAttStartDate').value;
+                endDate = document.getElementById('simAttEndDate').value || startDate;
+                templates = TASK_TEMPLATES_ATTENDANCE;
             } else if (type === 'paper') {
                 name = document.getElementById('simPaperName').value;
                 title = document.getElementById('simPaperTitle').value;
                 format = document.getElementById('simPaperFormat').value;
                 status = document.getElementById('simPaperStatus').value;
                 peerReview = document.getElementById('simPaperPeerReview').value;
+                pages = document.getElementById('simPaperPages').value;
                 url = document.getElementById('simPaperUrl').value;
                 location = document.getElementById('simPaperLocation').value || '';
                 memo = document.getElementById('simPaperMemo').value;
@@ -754,11 +1049,12 @@
                 tasks = customTasks; 
             } else {
                 tasks = templates.map(t => {
-                    const d = new Date(startDate);
+                    const baseDateStr = (t.base === 'end' && endDate) ? endDate : startDate;
+                    const d = new Date(baseDateStr);
                     d.setDate(d.getDate() + t.offsetDays);
                     return { id: 't_' + Math.random().toString(36).substr(2, 9), name: t.name, dueDate: d.toISOString().split('T')[0], completed: false, priority: 0 };
                 });
-                if (peerReview === '査読有') {
+                if ((type === 'conference' || type === 'paper') && peerReview === '査読有') {
                     let reviewNoticeDate = new Date(startDate);
                     if (type === 'conference') {
                         reviewNoticeDate.setDate(reviewNoticeDate.getDate() - 90);
@@ -773,7 +1069,7 @@
             const newProj = {
                 id: 'p_' + Math.random().toString(36).substr(2, 9),
                 projectType: type, name, presentationTitle: title, presentationFormat: format,
-                presentationStatus: status, pi, coi, collab, peerReview, memo, url, location, startDate, endDate, tasks, 
+                presentationStatus: status, pi, coi, collab, peerReview, pages, memo, url, location, startDate, endDate, tasks, 
                 importance: projImportance,
                 isExpanded: true, status: 'active', attachments: []
             };
@@ -784,7 +1080,13 @@
             window.toggleAddForm();
             
             // リセット
-            const formIds = ['simConfName', 'simConfTitle', 'simConfStatus', 'simConfUrl', 'simConfLocation', 'simConfMemo', 'simConfStartDate', 'simConfEndDate', 'simPaperName', 'simPaperTitle', 'simPaperStatus', 'simPaperUrl', 'simPaperLocation', 'simPaperMemo', 'simPaperStartDate', 'simGrantName', 'simGrantTitle', 'simGrantPI', 'simGrantCoI', 'simGrantCollab', 'simGrantUrl', 'simGrantMemo', 'simGrantStartDate', 'simCustomName', 'simCustomSingleDate', 'simCustomStartDate', 'simCustomEndDate', 'simCustomLocation', 'simCustomPerson', 'simCustomMemo'];
+            const formIds = [
+                'simConfName', 'simConfTitle', 'simConfStatus', 'simConfPages', 'simConfUrl', 'simConfLocation', 'simConfMemo', 'simConfStartDate', 'simConfEndDate',
+                'simAttName', 'simAttLocation', 'simAttUrl', 'simAttMemo', 'simAttStartDate', 'simAttEndDate',
+                'simPaperName', 'simPaperTitle', 'simPaperStatus', 'simPaperPages', 'simPaperUrl', 'simPaperLocation', 'simPaperMemo', 'simPaperStartDate',
+                'simGrantName', 'simGrantTitle', 'simGrantPI', 'simGrantCoI', 'simGrantCollab', 'simGrantUrl', 'simGrantMemo', 'simGrantStartDate',
+                'simCustomName', 'simCustomSingleDate', 'simCustomStartDate', 'simCustomEndDate', 'simCustomLocation', 'simCustomPerson', 'simCustomMemo'
+            ];
             formIds.forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
             document.getElementById('simConfFormat').value = '';
             document.getElementById('simConfPeerReview').value = '査読無';
@@ -807,9 +1109,10 @@
         window.changeProjectStatus = async (pid, newStatus) => {
             const p = window.projects.find(x => x.id === pid);
             if(p){
-                const msg = newStatus === 'completed' ? "このプロジェクトを「完了」として保管庫へ移動しますか？" : newStatus === 'pending' ? "このプロジェクトを「保留」として保管庫へ移動しますか？" : "復元しますか？";
+                const msg = newStatus === 'completed' ? "このプロジェクトを「完了」として保管庫へ移動しますか？" : newStatus === 'pending' ? "このプロジェクトを「保留」として保管庫へ移動しますか？" : "進行中へ復元しますか？";
                 if(!(await window.customConfirm(msg))) return;
                 p.status = newStatus;
+                p.isEditing = false;
                 window.render(); await saveProject(p);
             }
         };
@@ -893,8 +1196,8 @@
             let newTasks = [];
             if (isRecur) {
                 const endDateInput = document.getElementById(`cEndDate_${pid}`);
-                const freq = document.getElementById(`cFreq_${pid}`).value;
-                if(!endDateInput.value) return await window.customAlert('最終日を入力してください');
+                const freq = document.getElementById(`cFreq_${pid}`)?.value || 'weekly';
+                if(!endDateInput || !endDateInput.value) return await window.customAlert('最終日を入力してください');
                 let curr = new Date(startDateInput.value);
                 const end = new Date(endDateInput.value);
                 let count = 1;
@@ -918,17 +1221,17 @@
             window.render(); await saveProject(p);
         };
 
-        window.addAttachmentLink = async (pid) => {
-            const nameInput = document.getElementById(`attLinkName_${pid}`);
-            const urlInput = document.getElementById(`attLinkUrl_${pid}`);
-            if(!nameInput.value || !urlInput.value) return await window.customAlert('表示名とURLを入力してください');
+        window.addAttachmentLink = async (pid, prefix = '') => {
+            const nameInput = document.getElementById(`${prefix}attLinkName_${pid}`);
+            const urlInput = document.getElementById(`${prefix}attLinkUrl_${pid}`);
+            if(!nameInput || !urlInput || !nameInput.value || !urlInput.value) return await window.customAlert('表示名とURLを入力してください');
             const p = window.projects.find(x => x.id === pid); if(!p) return;
             if(!p.attachments) p.attachments = [];
             p.attachments.push({ id: 'att_' + Math.random().toString(36).substr(2, 9), name: nameInput.value, url: urlInput.value, type: 'link' });
             nameInput.value = ''; urlInput.value = ''; await saveProject(p); window.render();
         };
 
-        window.uploadAttachmentFile = async (pid, inputEl) => {
+        window.uploadAttachmentFile = async (pid, inputEl, prefix = '') => {
             const file = inputEl.files[0]; if (!file) return;
             const p = window.projects.find(x => x.id === pid);
             if(!p || !window.isAdmin) return;
@@ -939,7 +1242,7 @@
                 return;
             }
 
-            const statusEl = document.getElementById(`uploadStatus_${pid}`);
+            const statusEl = document.getElementById(`${prefix}uploadStatus_${pid}`);
             if(statusEl) statusEl.classList.remove('hidden');
             try {
                 const currentAppId = typeof __app_id !== 'undefined' ? __app_id : APP_ID;
@@ -956,10 +1259,11 @@
         };
 
         window.deleteAttachment = async (pid, attId) => {
-            if(!(await window.customConfirm('削除しますか？'))) return;
+            if(!(await window.customConfirm('この添付ファイル・リンクを削除しますか？'))) return;
             const p = window.projects.find(x => x.id === pid); if(!p || !p.attachments) return;
             const att = p.attachments.find(a => a.id === attId);
-            if (att.type === 'file' && att.storagePath && window.isAdmin && currentUser) {
+            // 旧版(v1)から引き継いだStorageファイルは旧版保護のため本体削除を行わない
+            if (att && att.type === 'file' && att.storagePath && window.isAdmin && currentUser && !att.storagePath.includes(OLD_APP_ID)) {
                 try { await deleteObject(ref(storage, att.storagePath)); } catch(e) { console.warn("ファイル削除エラー:", e); }
             }
             p.attachments = p.attachments.filter(a => a.id !== attId);
@@ -967,7 +1271,8 @@
         };
 
         window.toggleProjectExpand = async (pid) => { const p = window.projects.find(x => x.id === pid); if(p){ p.isExpanded = !p.isExpanded; window.render(); await saveProject(p); } };
-        window.startEdit = (id) => { const p = window.projects.find(x => x.id === id); if(p){ p.isEditing = true; p.isExpanded = true; window.render(); }};
+        window.toggleVaultExpand = (pid) => { window.vaultExpandedIds[pid] = !window.vaultExpandedIds[pid]; window.render(); };
+        window.startEdit = (id) => { const p = window.projects.find(x => x.id === id); if(p){ p.isEditing = true; p.isExpanded = true; window.vaultExpandedIds[id] = true; window.render(); }};
         window.cancelEdit = (id) => { const p = window.projects.find(x => x.id === id); if(p){ p.isEditing = false; window.render(); }};
         
         window.saveEdit = async (id) => {
@@ -977,8 +1282,8 @@
                     const nameEl = document.getElementById(`editName_${id}`); if(nameEl) p.name = nameEl.value;
                     const titleEl = document.getElementById(`editTitle_${id}`); if (titleEl) p.presentationTitle = titleEl.value;
                     const fmtEl = document.getElementById(`editFormat_${id}`); if (fmtEl) p.presentationFormat = fmtEl.value;
-                    
                     const urlEl = document.getElementById(`editUrl_${id}`); if (urlEl) p.url = urlEl.value;
+                    const pagesEl = document.getElementById(`editPages_${id}`); if (pagesEl) p.pages = pagesEl.value;
                     
                     if (p.projectType === 'grant') {
                         const piEl = document.getElementById(`editGrantPI_${id}`); if(piEl) p.pi = piEl.value;
@@ -986,7 +1291,7 @@
                         const collabEl = document.getElementById(`editGrantCollab_${id}`); if(collabEl) p.collab = collabEl.value;
                     } else if (p.projectType === 'custom') {
                         const personEl = document.getElementById(`editCustomPerson_${id}`); if(personEl) p.pi = personEl.value; 
-                    } else {
+                    } else if (p.projectType !== 'attendance') {
                         const statusEl = document.getElementById(`editStatus_${id}`); if(statusEl) p.presentationStatus = statusEl.value; 
                     }
                     const prEl = document.getElementById(`editPeerReview_${id}`); if (prEl) p.peerReview = prEl.value;
@@ -995,7 +1300,7 @@
                     const impEl = document.getElementById(`editImportance_${id}`); if (impEl) p.importance = impEl.value;
                     
                     const startEl = document.getElementById(`editStartDate_${id}`); if(startEl) p.startDate = startEl.value;
-                    const endEl = document.getElementById(`editEndDate_${id}`); p.endDate = endEl ? endEl.value || p.startDate : p.startDate;
+                    const endEl = document.getElementById(`editEndDate_${id}`); p.endDate = endEl ? (endEl.value || p.startDate) : p.startDate;
                     
                     p.isEditing = false; 
                     window.render(); 
@@ -1014,10 +1319,14 @@
                     const p = window.projects[pIdx];
                     if(currentUser){ 
                         if (p.attachments && window.isAdmin) {
-                            for (const att of p.attachments) { if (att.type === 'file' && att.storagePath) { try { await deleteObject(ref(storage, att.storagePath)); } catch(e){} } }
+                            for (const att of p.attachments) { 
+                                if (att.type === 'file' && att.storagePath && !att.storagePath.includes(OLD_APP_ID)) { 
+                                    try { await deleteObject(ref(storage, att.storagePath)); } catch(e){} 
+                                } 
+                            }
                         }
                         await deleteDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'projects', pid)); 
-                    } else { window.projects.splice(pIdx,1); window.render(); } 
+                    } else { window.projects.splice(pIdx,1); localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(window.projects)); window.render(); } 
                 } 
             } 
         };
@@ -1037,15 +1346,20 @@
         window.switchTab = (id) => { window.currentTab = id; window.render(); };
         window.setTimelineFilter = (filter) => { window.timelineFilter = filter; window.render(); };
 
+        // 業績リスト出力（予稿集・論文集ページ対応、学会参加(発表無し)は除外）
         window.generateAchievementText = () => {
             const completed = window.projects.filter(p => p.status === 'completed');
             let text = "■ 学会発表\n";
             completed.filter(p => p.projectType === 'conference').forEach(p => {
-                text += `${p.presentationStatus || '(発表者)'}（${new Date(p.startDate).getFullYear()}）「${p.presentationTitle || '(題名)'}」${p.name}\n`;
+                const yr = p.startDate ? new Date(p.startDate).getFullYear() : '年不明';
+                const pagePart = p.pages && p.pages.trim() ? `, ${p.pages.trim()}` : '';
+                text += `${p.presentationStatus || '(発表者)'}（${yr}）「${p.presentationTitle || '(題名)'}」${p.name}${pagePart}\n`;
             });
             text += "\n■ 論文\n";
             completed.filter(p => p.projectType === 'paper').forEach(p => {
-                text += `${p.presentationStatus || '(著者)'}（${new Date(p.startDate).getFullYear()}）「${p.presentationTitle || '(題名)'}」『${p.name}』\n`;
+                const yr = p.startDate ? new Date(p.startDate).getFullYear() : '年不明';
+                const pagePart = p.pages && p.pages.trim() ? `, ${p.pages.trim()}` : '';
+                text += `${p.presentationStatus || '(著者)'}（${yr}）「${p.presentationTitle || '(題名)'}」『${p.name}』${pagePart}\n`;
             });
             return text;
         };
@@ -1054,6 +1368,103 @@
             const blob = new Blob([window.generateAchievementText()], {type: 'text/plain'});
             const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '業績リスト.txt'; a.click();
         };
+
+        // 共通のプロジェクト編集フォームHTML生成（プロジェクト管理・保管庫の両方で使用）
+        function buildEditFormHtml(proj) {
+            const hasPages = proj.projectType === 'conference' || proj.projectType === 'paper';
+            const hasEndDate = proj.projectType === 'conference' || proj.projectType === 'attendance';
+            return `<div class="p-4 bg-slate-50 border-b border-slate-200 text-sm">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                    <div>名称: <input type="text" id="editName_${proj.id}" value="${window.escapeHtml(proj.name)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ${proj.projectType !== 'attendance' ? `
+                        <div class="md:col-span-2">タイトル: <input type="text" id="editTitle_${proj.id}" value="${window.escapeHtml(proj.presentationTitle)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : `
+                        <div class="md:col-span-2">開催地 / 場所: <input type="text" id="editLocation_${proj.id}" value="${window.escapeHtml(proj.location || '')}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    `}
+                    
+                    ${proj.projectType === 'grant' ? `
+                        <div>代表者: <input type="text" id="editGrantPI_${proj.id}" value="${window.escapeHtml(proj.pi)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                        <div>分担者: <input type="text" id="editGrantCoI_${proj.id}" value="${window.escapeHtml(proj.coi)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                        <div>協力者: <input type="text" id="editGrantCollab_${proj.id}" value="${window.escapeHtml(proj.collab)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : proj.projectType === 'custom' ? `
+                        <div class="md:col-span-3">担当者: <input type="text" id="editCustomPerson_${proj.id}" value="${window.escapeHtml(proj.pi)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : proj.projectType !== 'attendance' ? `
+                        <div class="md:col-span-2">発表者・著者: <input type="text" id="editStatus_${proj.id}" value="${window.escapeHtml(proj.presentationStatus)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : ''}
+
+                    ${hasPages ? `
+                        <div>${proj.projectType === 'conference' ? '予稿集ページ' : '論文集ページ'}: <input type="text" id="editPages_${proj.id}" value="${window.escapeHtml(proj.pages || '')}" placeholder="例: pp.12-15" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : ''}
+
+                    ${(proj.projectType === 'conference' || proj.projectType === 'paper') ? `
+                    <div>査読: <select id="editPeerReview_${proj.id}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500">
+                        <option value="査読有" ${proj.peerReview === '査読有' ? 'selected' : ''}>査読有</option>
+                        <option value="査読無" ${proj.peerReview !== '査読有' ? 'selected' : ''}>査読無</option>
+                    </select></div>
+                    <div class="md:col-span-2">URL (公式サイト等): <input type="url" id="editUrl_${proj.id}" value="${window.escapeHtml(proj.url)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : `
+                    <div class="md:col-span-3">URL (公式サイト等): <input type="url" id="editUrl_${proj.id}" value="${window.escapeHtml(proj.url)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    `}
+
+                    ${(proj.projectType !== 'grant' && proj.projectType !== 'attendance') ? `
+                        <div class="md:col-span-2">${proj.projectType === 'paper' ? '規定メモ(文字数等)' : '開催地 / 場所'}: <input type="text" id="editLocation_${proj.id}" value="${window.escapeHtml(proj.location || '')}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : ''}
+
+                    <div>重要度: <select id="editImportance_${proj.id}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500">
+                        <option value="" ${!proj.importance ? 'selected' : ''}>表示なし</option>
+                        <option value="highest" ${proj.importance === 'highest' ? 'selected' : ''}>最重要</option>
+                        <option value="high" ${proj.importance === 'high' ? 'selected' : ''}>重要</option>
+                        <option value="low" ${proj.importance === 'low' ? 'selected' : ''}>やや重要</option>
+                    </select></div>
+
+                    <div>開始/〆切: <input type="date" id="editStartDate_${proj.id}" value="${window.escapeHtml(proj.startDate)}" ${hasEndDate ? `onchange="syncEditEndDate('${proj.id}')"` : ''} class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ${hasEndDate ? `
+                        <div>終了日: <input type="date" id="editEndDate_${proj.id}" value="${window.escapeHtml(proj.endDate || proj.startDate)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : ''}
+
+                    <div class="md:col-span-3">メモ: <textarea id="editMemo_${proj.id}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500" rows="2">${window.escapeHtml(proj.memo)}</textarea></div>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="cancelEdit('${proj.id}')" class="px-4 py-2 border rounded font-bold hover:bg-slate-100">キャンセル</button>
+                    <button type="button" onclick="saveEdit('${proj.id}')" class="px-4 py-2 bg-indigo-600 text-white rounded font-bold hover:bg-indigo-700">保存</button>
+                </div>
+            </div>`;
+        }
+
+        // 共通の添付ファイル・リンクHTML生成（プロジェクト管理・保管庫の両方で使用）
+        function buildAttachmentsHtml(proj, prefix = '') {
+            return `<div class="p-4 bg-white border-t border-slate-200">
+                <h4 class="text-sm font-bold text-slate-700 mb-2 flex items-center gap-1">
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
+                    添付ファイル・リンク
+                </h4>
+                <ul class="mb-3 space-y-1.5">
+                    ${(proj.attachments || []).length === 0 ? '<li class="text-xs text-slate-400">添付ファイル・リンクはありません</li>' : ''}
+                    ${(proj.attachments || []).map(att => `<li class="flex items-center gap-2 text-sm bg-slate-50 px-2.5 py-1.5 rounded border border-slate-100">
+                        <a href="${window.escapeHtml(att.url)}" target="_blank" rel="noopener noreferrer" ${att.type === 'file' ? `download="${window.escapeHtml(att.name)}"` : ''} class="text-blue-600 hover:underline flex-1 truncate flex items-center gap-1.5 font-medium">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${att.type==='file' ? 'M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z' : 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1'}"></path></svg>
+                            <span class="truncate">${window.escapeHtml(att.name)}</span>
+                        </a>
+                        ${att.type === 'file' ? `<a href="${window.escapeHtml(att.url)}" target="_blank" rel="noopener noreferrer" download="${window.escapeHtml(att.name)}" class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-bold hover:bg-indigo-100 transition whitespace-nowrap">開く / DL</a>` : ''}
+                        <button type="button" onclick="deleteAttachment('${proj.id}','${att.id}')" class="text-slate-300 hover:text-red-500 transition" title="削除">
+                            <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </li>`).join('')}
+                </ul>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <input type="text" id="${prefix}attLinkName_${proj.id}" placeholder="名称" class="text-sm border rounded px-2 py-1.5 w-32 focus:outline-none focus:border-indigo-500">
+                    <input type="url" id="${prefix}attLinkUrl_${proj.id}" placeholder="URL" class="text-sm border rounded px-2 py-1.5 flex-1 min-w-[120px] focus:outline-none focus:border-indigo-500">
+                    <button type="button" onclick="addAttachmentLink('${proj.id}', '${prefix}')" class="text-xs bg-slate-200 px-3 py-2 rounded font-bold hover:bg-slate-300 transition flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                        リンク追加
+                    </button>
+                    ${window.isAdmin ? `<label class="text-xs bg-indigo-50 text-indigo-700 px-3 py-2 rounded font-bold cursor-pointer border border-indigo-200 hover:bg-indigo-100 transition flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        アップロード<input type="file" class="hidden" onchange="uploadAttachmentFile('${proj.id}', this, '${prefix}')"></label>` : ''}
+                </div>
+                <div id="${prefix}uploadStatus_${proj.id}" class="text-xs text-indigo-500 font-bold mt-1 hidden">アップロード中...</div>
+            </div>`;
+        }
 
         window.render = () => {
             const container = document.getElementById('content-area');
@@ -1096,96 +1507,53 @@
             let html = '<div class="space-y-4">';
             sorted.forEach(proj => {
                 const prog = Math.round((proj.tasks.filter(x=>x.completed).length/proj.tasks.length)*100)||0;
-                let color = proj.projectType==='paper'?'rose':proj.projectType==='grant'?'emerald':proj.projectType==='custom'?'purple':'blue';
-                let icon = proj.projectType==='paper'?'📄':proj.projectType==='grant'?'💰':proj.projectType==='custom'?'🗂️':'🎤';
+                let icon = proj.projectType==='paper'?'📄':proj.projectType==='grant'?'💰':proj.projectType==='custom'?'🗂️':proj.projectType==='attendance'?'🏫':'🎤';
 
-                // 発表者・著者・担当者などの表示用文字列を作成
                 let personInfo = '';
                 if (proj.projectType === 'grant') {
                     personInfo = [proj.pi, proj.coi, proj.collab].filter(Boolean).join(', ');
                 } else if (proj.projectType === 'custom') {
                     personInfo = proj.pi || '';
-                } else {
+                } else if (proj.projectType !== 'attendance') {
                     personInfo = proj.presentationStatus || '';
                 }
                 const displayPerson = personInfo ? ` | 👤 ${window.escapeHtml(personInfo)}` : '';
-                
-                // 開催地（場所）の表示用文字列を作成（論文以外で表示）
                 const displayLocation = (proj.location && proj.projectType !== 'paper') ? ` | 📍 ${window.escapeHtml(proj.location)}` : '';
+                const displayPages = (proj.pages && (proj.projectType === 'conference' || proj.projectType === 'paper')) ? ` | 📖 ${window.escapeHtml(proj.pages)}` : '';
 
-                // プロジェクト重要度のバッジと枠線
                 let impBadge = '';
                 let impBorder = 'border-slate-200';
                 let taskImpBorder = '';
                 if (proj.importance === 'highest') { 
-                    impBadge = '<span class="bg-red-50 text-red-900 text-[10px] px-1.5 py-0.5 rounded border border-red-200 font-bold whitespace-nowrap">最重要</span>'; 
-                    impBorder = 'border-slate-200 border-l-[6px] border-l-red-900'; 
-                    taskImpBorder = 'border-l-[8px] border-l-red-900';
+                    impBadge = '<span class="bg-rose-100 text-rose-700 text-[10px] px-1.5 py-0.5 rounded border border-rose-200 font-bold whitespace-nowrap">最重要</span>'; 
+                    impBorder = 'border-slate-200 border-l-[6px] border-l-rose-500'; 
+                    taskImpBorder = 'border-l-[4px] border-l-rose-500';
                 } else if (proj.importance === 'high') { 
                     impBadge = '<span class="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.5 rounded border border-orange-200 font-bold whitespace-nowrap">重要</span>'; 
                     impBorder = 'border-slate-200 border-l-[6px] border-l-orange-500'; 
-                    taskImpBorder = 'border-l-[8px] border-l-orange-500';
+                    taskImpBorder = 'border-l-[4px] border-l-orange-500';
                 } else if (proj.importance === 'low') { 
                     impBadge = '<span class="bg-yellow-100 text-yellow-700 text-[10px] px-1.5 py-0.5 rounded border border-yellow-200 font-bold whitespace-nowrap">やや重要</span>'; 
                     impBorder = 'border-slate-200 border-l-[6px] border-l-yellow-400'; 
-                    taskImpBorder = 'border-l-[8px] border-l-yellow-400';
+                    taskImpBorder = 'border-l-[4px] border-l-yellow-400';
                 }
 
                 html += `<div class="bg-white border ${impBorder} rounded-xl shadow-sm overflow-hidden">
-                    ${proj.isEditing ? `
-                    <div class="p-4 bg-slate-50 border-b border-slate-200 text-sm">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
-                            <div>名称: <input type="text" id="editName_${proj.id}" value="${window.escapeHtml(proj.name)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                            <div class="md:col-span-2">タイトル: <input type="text" id="editTitle_${proj.id}" value="${window.escapeHtml(proj.presentationTitle)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                            
-                            ${proj.projectType === 'grant' ? `
-                                <div>代表者: <input type="text" id="editGrantPI_${proj.id}" value="${window.escapeHtml(proj.pi)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                                <div>分担者: <input type="text" id="editGrantCoI_${proj.id}" value="${window.escapeHtml(proj.coi)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                                <div>協力者: <input type="text" id="editGrantCollab_${proj.id}" value="${window.escapeHtml(proj.collab)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                            ` : proj.projectType === 'custom' ? `
-                                <div class="md:col-span-3">担当者: <input type="text" id="editCustomPerson_${proj.id}" value="${window.escapeHtml(proj.pi)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                            ` : `
-                                <div class="md:col-span-3">発表者・著者: <input type="text" id="editStatus_${proj.id}" value="${window.escapeHtml(proj.presentationStatus)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                            `}
-
-                            ${(proj.projectType === 'conference' || proj.projectType === 'paper') ? `
-                            <div>査読: <select id="editPeerReview_${proj.id}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500">
-                                <option value="査読有" ${proj.peerReview === '査読有' ? 'selected' : ''}>査読有</option>
-                                <option value="査読無" ${proj.peerReview !== '査読有' ? 'selected' : ''}>査読無</option>
-                            </select></div>
-                            <div class="md:col-span-2">URL (公式サイト等): <input type="url" id="editUrl_${proj.id}" value="${window.escapeHtml(proj.url)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                            ` : `
-                            <div class="md:col-span-3">URL (公式サイト等): <input type="url" id="editUrl_${proj.id}" value="${window.escapeHtml(proj.url)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                            `}
-
-                            ${proj.projectType !== 'grant' ? `
-                                <div class="md:col-span-2">${proj.projectType === 'paper' ? '規定メモ(文字数等)' : '開催地 / 場所'}: <input type="text" id="editLocation_${proj.id}" value="${window.escapeHtml(proj.location || '')}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                            ` : ''}
-
-                            <div>重要度: <select id="editImportance_${proj.id}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500">
-                                <option value="" ${!proj.importance ? 'selected' : ''}>表示なし</option>
-                                <option value="highest" ${proj.importance === 'highest' ? 'selected' : ''}>最重要</option>
-                                <option value="high" ${proj.importance === 'high' ? 'selected' : ''}>重要</option>
-                                <option value="low" ${proj.importance === 'low' ? 'selected' : ''}>やや重要</option>
-                            </select></div>
-
-                            <div class="md:col-span-3">メモ: <textarea id="editMemo_${proj.id}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500" rows="2">${window.escapeHtml(proj.memo)}</textarea></div>
-                            <div>開始/〆切: <input type="date" id="editStartDate_${proj.id}" value="${window.escapeHtml(proj.startDate)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
-                        </div>
-                        <div class="flex justify-end gap-2"><button type="button" onclick="cancelEdit('${proj.id}')" class="px-4 py-2 border rounded font-bold hover:bg-slate-100">キャンセル</button><button type="button" onclick="saveEdit('${proj.id}')" class="px-4 py-2 bg-indigo-600 text-white rounded font-bold hover:bg-indigo-700">保存</button></div>
-                    </div>` : `
+                    ${proj.isEditing ? buildEditFormHtml(proj) : `
                     <div class="p-4 flex flex-col sm:flex-row justify-between items-center cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleProjectExpand('${proj.id}')">
                         <div class="flex items-center gap-3">
-                            <button type="button" class="bg-blue-500 hover:bg-blue-600 text-white w-8 h-8 flex items-center justify-center rounded shadow-sm transition">
+                            <button type="button" class="bg-blue-500 hover:bg-blue-600 text-white w-8 h-8 flex items-center justify-center rounded shadow-sm transition shrink-0">
                                 <svg class="w-4 h-4 transition-transform ${proj.isExpanded?'':'rotate-[-90deg]'}" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
                             </button>
                             <div>
                                 <h3 class="text-lg font-black flex items-center flex-wrap gap-1">
-                                    ${icon} ${window.escapeHtml(proj.name)} ${impBadge ? `<span class="ml-1">${impBadge}</span>` : ''}
+                                    ${icon} ${window.escapeHtml(proj.name)}
+                                    ${proj.projectType === 'attendance' ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 border border-teal-200 font-bold ml-1">発表無し</span>' : ''}
+                                    ${impBadge ? `<span class="ml-1">${impBadge}</span>` : ''}
                                     ${proj.projectType === 'conference' || proj.projectType === 'paper' ? `<span class="text-[10px] px-1.5 py-0.5 rounded border inline-flex items-center gap-0.5 ${proj.peerReview === '査読有' ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-500 border-slate-200'} ml-2 font-bold">${proj.peerReview === '査読有' ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>' : ''}${window.escapeHtml(proj.peerReview) || '査読無'}</span>` : ''}
-                                    ${proj.url ? `<a href="${proj.url}" target="_blank" onclick="event.stopPropagation()" class="ml-2 text-slate-400 hover:text-blue-600 transition" title="公式サイトを開く"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></a>` : ''}
+                                    ${proj.url ? `<a href="${window.escapeHtml(proj.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="ml-2 text-slate-400 hover:text-blue-600 transition" title="公式サイトを開く"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></a>` : ''}
                                 </h3>
-                                <div class="text-xs text-slate-500 mt-1">${window.escapeHtml(proj.startDate)}${displayPerson}${displayLocation} | ${window.escapeHtml(proj.presentationTitle || '')}</div>
+                                <div class="text-xs text-slate-500 mt-1">${window.escapeHtml(proj.startDate)}${proj.endDate && proj.endDate !== proj.startDate ? ` 〜 ${window.escapeHtml(proj.endDate)}` : ''}${displayPerson}${displayLocation}${displayPages}${proj.presentationTitle ? ` | ${window.escapeHtml(proj.presentationTitle)}` : ''}</div>
                             </div>
                         </div>
                         <div class="flex items-center gap-4 mt-3 sm:mt-0 font-bold">
@@ -1224,6 +1592,7 @@
                                     <td class="p-3 group">
                                         <div class="flex items-center gap-2">
                                             ${isOverdue ? '<span class="text-[10px] bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded font-black whitespace-nowrap border border-rose-200" title="期日を過ぎています">遅延</span>' : ''}
+                                            ${impBadge}
                                             ${starBadge}
                                             <input type="text" value="${window.escapeHtml(t.name)}" readonly class="task-name-input w-full bg-transparent outline-none font-bold transition-colors ${t.completed?'line-through text-slate-400 font-medium': isOverdue ? 'text-rose-700' : 'text-slate-700'}">
                                         </div>
@@ -1236,7 +1605,7 @@
                                         <button type="button" onclick="deleteTask('${proj.id}','${t.id}')" class="text-slate-300 hover:text-red-500 transition" title="タスクを削除">
                                             <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                         </button>
-                                        <a href="${window.getGoogleCalendarUrl(t.name, t.dueDate, proj.name)}" target="_blank" class="text-purple-400 hover:text-purple-600 transition inline-block" title="Googleカレンダーに追加">
+                                        <a href="${window.getGoogleCalendarUrl(t.name, t.dueDate, proj.name)}" target="_blank" rel="noopener noreferrer" class="text-purple-400 hover:text-purple-600 transition inline-block" title="Googleカレンダーに追加">
                                             <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                                         </a>
                                     </td>
@@ -1256,35 +1625,7 @@
                             </tbody>
                         </table>
                         
-                        <div class="p-4 bg-white border-t border-slate-200">
-                            <h4 class="text-sm font-bold text-slate-700 mb-2 flex items-center gap-1">
-                                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
-                                添付ファイル・リンク
-                            </h4>
-                            <ul class="mb-3 space-y-1">
-                                ${(proj.attachments || []).map(att => `<li class="flex items-center gap-2 text-sm">
-                                    <a href="${att.url}" target="_blank" class="text-blue-600 hover:underline flex-1 truncate flex items-center gap-1">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${att.type==='file' ? 'M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z' : 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1'}"></path></svg>
-                                        ${window.escapeHtml(att.name)}
-                                    </a>
-                                    <button type="button" onclick="deleteAttachment('${proj.id}','${att.id}')" class="text-slate-300 hover:text-red-500">
-                                        <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                    </button>
-                                </li>`).join('')}
-                            </ul>
-                            <div class="flex flex-wrap gap-2 items-center">
-                                <input type="text" id="attLinkName_${proj.id}" placeholder="名称" class="text-sm border rounded px-2 py-1.5 w-32 focus:outline-none focus:border-indigo-500">
-                                <input type="url" id="attLinkUrl_${proj.id}" placeholder="URL" class="text-sm border rounded px-2 py-1.5 flex-1 min-w-[120px] focus:outline-none focus:border-indigo-500">
-                                <button type="button" onclick="addAttachmentLink('${proj.id}')" class="text-xs bg-slate-200 px-3 py-2 rounded font-bold hover:bg-slate-300 transition flex items-center gap-1">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
-                                    リンク追加
-                                </button>
-                                ${window.isAdmin ? `<label class="text-xs bg-indigo-50 text-indigo-700 px-3 py-2 rounded font-bold cursor-pointer border border-indigo-200 hover:bg-indigo-100 transition flex items-center gap-1">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                                    アップロード<input type="file" class="hidden" onchange="uploadAttachmentFile('${proj.id}', this)"></label>` : ''}
-                            </div>
-                            <div id="uploadStatus_${proj.id}" class="text-xs text-indigo-500 font-bold mt-1 hidden">アップロード中...</div>
-                        </div>
+                        ${buildAttachmentsHtml(proj, '')}
 
                         <div class="p-3 bg-white border-t flex flex-wrap gap-2 items-center">
                             <input type="text" id="cName_${proj.id}" placeholder="新しいタスク..." class="flex-1 text-sm border rounded px-3 py-2 min-w-[200px] focus:outline-none focus:border-indigo-500">
@@ -1348,13 +1689,17 @@
                             const btnStars = priVal === 3 ? '★★★' : priVal === 2 ? '★★' : priVal === 1 ? '★' : '☆';
                             const btnClass = priVal > 0 ? 'text-amber-500 hover:text-amber-600' : 'text-slate-300 hover:text-amber-400';
 
+                            let impBadge = '';
                             let taskImpBorder = '';
                             if (t.pImportance === 'highest') { 
-                                taskImpBorder = 'border-l-[8px] border-l-red-900'; 
+                                impBadge = '<span class="bg-rose-100 text-rose-700 text-[10px] px-1.5 py-0.5 rounded border border-rose-200 font-bold whitespace-nowrap">最重要</span>'; 
+                                taskImpBorder = 'border-l-[4px] border-l-rose-500'; 
                             } else if (t.pImportance === 'high') { 
-                                taskImpBorder = 'border-l-[8px] border-l-orange-500'; 
+                                impBadge = '<span class="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.5 rounded border border-orange-200 font-bold whitespace-nowrap">重要</span>'; 
+                                taskImpBorder = 'border-l-[4px] border-l-orange-500'; 
                             } else if (t.pImportance === 'low') { 
-                                taskImpBorder = 'border-l-[8px] border-l-yellow-400'; 
+                                impBadge = '<span class="bg-yellow-100 text-yellow-700 text-[10px] px-1.5 py-0.5 rounded border border-yellow-200 font-bold whitespace-nowrap">やや重要</span>'; 
+                                taskImpBorder = 'border-l-[4px] border-l-yellow-400'; 
                             }
 
                             return `<tr class="hover:bg-slate-50 transition-colors ${isOverdue ? 'bg-rose-50/50' : ''}">
@@ -1372,6 +1717,7 @@
                                 <div class="text-xs font-bold text-slate-400 mb-0.5">${window.escapeHtml(t.pName)}</div>
                                 <div class="flex items-center gap-2">
                                     ${isOverdue ? '<span class="text-[10px] bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded font-black whitespace-nowrap border border-rose-200" title="期日を過ぎています">遅延</span>' : ''}
+                                    ${impBadge}
                                     ${starBadge}
                                     <input type="text" value="${window.escapeHtml(t.name)}" readonly class="task-name-input w-full bg-transparent outline-none font-bold transition-colors ${t.completed?'line-through text-slate-400 font-medium': isOverdue ? 'text-rose-700' : 'text-slate-800'}">
                                 </div>
@@ -1384,7 +1730,7 @@
                                 <button type="button" onclick="deleteTask('${t.pId}','${t.id}')" class="text-slate-300 hover:text-red-500 transition" title="タスクを削除">
                                     <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                 </button>
-                                <a href="${window.getGoogleCalendarUrl(t.name, t.dueDate, t.pName)}" target="_blank" class="text-purple-400 hover:text-purple-600 transition inline-block" title="Googleカレンダーに追加">
+                                <a href="${window.getGoogleCalendarUrl(t.name, t.dueDate, t.pName)}" target="_blank" rel="noopener noreferrer" class="text-purple-400 hover:text-purple-600 transition inline-block" title="Googleカレンダーに追加">
                                     <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                                 </a>
                             </td>
@@ -1402,17 +1748,74 @@
             const renderGroup = (items, title) => {
                 if(items.length === 0) return '';
                 return `<div class="mb-6"><h4 class="font-bold border-b-2 mb-2 text-slate-700">${title}</h4>
-                <div class="space-y-2">${items.map(p => `<div class="p-3 bg-white border rounded shadow-sm flex justify-between items-center text-sm">
-                    <div><b class="text-slate-800 text-base">${window.escapeHtml(p.name)}</b><br><small class="text-slate-500">${window.escapeHtml(p.startDate)}</small></div>
-                    <div class="space-x-4">
-                        <button type="button" onclick="changeProjectStatus('${p.id}','active')" class="text-indigo-600 font-bold hover:underline flex items-center gap-1 inline-flex">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>復元
-                        </button>
-                        <button type="button" onclick="deleteProject('${p.id}')" class="text-red-500 font-bold hover:underline flex items-center gap-1 inline-flex">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>削除
-                        </button>
-                    </div>
-                </div>`).join('')}</div></div>`;
+                <div class="space-y-3">${items.map(p => {
+                    const isExpanded = !!window.vaultExpandedIds[p.id];
+                    const attCount = (p.attachments || []).length;
+                    let personInfo = '';
+                    if (p.projectType === 'grant') {
+                        personInfo = [p.pi, p.coi, p.collab].filter(Boolean).join(', ');
+                    } else if (p.projectType === 'custom') {
+                        personInfo = p.pi || '';
+                    } else if (p.projectType !== 'attendance') {
+                        personInfo = p.presentationStatus || '';
+                    }
+                    const displayPages = (p.pages && (p.projectType === 'conference' || p.projectType === 'paper')) ? ` | 📖 ${window.escapeHtml(p.pages)}` : '';
+
+                    return `<div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                        ${p.isEditing ? buildEditFormHtml(p) : `
+                        <div class="p-3.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleVaultExpand('${p.id}')">
+                            <div class="flex items-start gap-2.5 flex-1 min-w-0">
+                                <button type="button" class="mt-0.5 bg-slate-100 hover:bg-slate-200 text-slate-600 w-6 h-6 flex items-center justify-center rounded transition shrink-0">
+                                    <svg class="w-3.5 h-3.5 transition-transform ${isExpanded ? '' : 'rotate-[-90deg]'}" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                </button>
+                                <div class="min-w-0">
+                                    <div class="flex items-center flex-wrap gap-1.5">
+                                        <b class="text-slate-800 text-base">${window.escapeHtml(p.name)}</b>
+                                        ${attCount > 0 ? `<span class="text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded-full font-bold">📎 ${attCount}件</span>` : ''}
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-0.5">
+                                        ${window.escapeHtml(p.startDate)}${displayPages}${p.presentationTitle ? ` | ${window.escapeHtml(p.presentationTitle)}` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 shrink-0 self-end sm:self-center text-xs" onclick="event.stopPropagation()">
+                                <button type="button" onclick="startEdit('${p.id}')" class="text-orange-500 font-bold hover:underline flex items-center gap-0.5" title="詳細・ページ数を編集">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>編集
+                                </button>
+                                <button type="button" onclick="changeProjectStatus('${p.id}','active')" class="text-indigo-600 font-bold hover:underline flex items-center gap-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>復元
+                                </button>
+                                <button type="button" onclick="deleteProject('${p.id}')" class="text-red-500 font-bold hover:underline flex items-center gap-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>削除
+                                </button>
+                            </div>
+                        </div>
+                        `}
+                        <div class="${isExpanded && !p.isEditing ? 'block' : 'hidden'} border-t border-slate-100 bg-slate-50/60">
+                            <div class="p-4 text-xs text-slate-600 space-y-1.5">
+                                ${p.presentationTitle ? `<div><span class="font-bold text-slate-500">タイトル：</span>${window.escapeHtml(p.presentationTitle)}</div>` : ''}
+                                ${personInfo ? `<div><span class="font-bold text-slate-500">発表者・著者・担当：</span>${window.escapeHtml(personInfo)}</div>` : ''}
+                                ${p.location ? `<div><span class="font-bold text-slate-500">${p.projectType === 'paper' ? '規定メモ' : '開催地・場所'}：</span>${window.escapeHtml(p.location)}</div>` : ''}
+                                ${(p.projectType === 'conference' || p.projectType === 'paper') ? `<div><span class="font-bold text-slate-500">${p.projectType === 'conference' ? '予稿集ページ' : '論文集ページ'}：</span>${p.pages ? window.escapeHtml(p.pages) : '<span class="text-slate-400">未入力（右上の「編集」から追記できます）</span>'}</div>` : ''}
+                                ${p.url ? `<div><span class="font-bold text-slate-500">公式URL：</span><a href="${window.escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline break-all">${window.escapeHtml(p.url)}</a></div>` : ''}
+                                ${p.memo ? `<div class="bg-white p-2.5 rounded border border-slate-200 whitespace-pre-wrap"><span class="font-bold text-slate-500 block mb-0.5">メモ：</span>${window.escapeHtml(p.memo)}</div>` : ''}
+                            </div>
+
+                            ${buildAttachmentsHtml(p, 'vault_')}
+
+                            <div class="p-4 border-t border-slate-200 bg-slate-50">
+                                <h4 class="text-xs font-bold text-slate-500 mb-2">タスク履歴（${(p.tasks || []).filter(t=>t.completed).length} / ${(p.tasks || []).length} 完了）</h4>
+                                <ul class="space-y-1 text-xs">
+                                    ${(p.tasks || []).map(t => `<li class="flex items-center gap-2 text-slate-600">
+                                        <span class="${t.completed ? 'text-emerald-600 font-bold' : 'text-slate-400'}">${t.completed ? '✔' : '・'}</span>
+                                        <span class="font-mono text-slate-400">${window.escapeHtml(t.dueDate)}</span>
+                                        <span class="${t.completed ? 'line-through text-slate-400' : ''}">${window.escapeHtml(t.name)}</span>
+                                    </li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('')}</div></div>`;
             };
 
             container.innerHTML = `
@@ -1421,7 +1824,7 @@
                         <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                         業績リスト プレビュー
                     </h3>
-                    <textarea readonly class="w-full h-40 p-4 bg-slate-50 border rounded-lg text-sm font-mono mb-3 focus:outline-none text-slate-700 leading-relaxed">${window.generateAchievementText()}</textarea>
+                    <textarea readonly class="w-full h-40 p-4 bg-slate-50 border rounded-lg text-sm font-mono mb-3 focus:outline-none text-slate-700 leading-relaxed">${window.escapeHtml(window.generateAchievementText())}</textarea>
                     <button type="button" onclick="downloadAchievement()" class="bg-slate-900 text-white px-6 py-2.5 rounded shadow hover:bg-slate-800 transition text-sm font-bold flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                         テキスト保存
@@ -1434,6 +1837,7 @@
                             完了プロジェクト
                         </h3>
                         ${renderGroup(completed.filter(x=>x.projectType==='conference'), '学会発表')}
+                        ${renderGroup(completed.filter(x=>x.projectType==='attendance'), '学会参加（発表無し）')}
                         ${renderGroup(completed.filter(x=>x.projectType==='paper'), '論文投稿')}
                         ${renderGroup(completed.filter(x=>x.projectType==='grant'), '研究助成')}
                         ${renderGroup(completed.filter(x=>x.projectType==='custom'), 'その他')}
