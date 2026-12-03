@@ -38,7 +38,7 @@
             <div class="flex-1 w-full border-l-8 border-indigo-800 pl-6">
                 <h1 class="text-2xl md:text-3xl font-black text-slate-900 flex flex-wrap items-center gap-3 tracking-tight">
                     日本語教育・研究活動スケジュール管理
-                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">261203-02版</span>
+                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">261203-04版</span>
                     <span id="sync-status"></span>
                 </h1>
                 <p class="text-slate-500 mt-2 font-medium text-sm md:text-base">学会・論文・研究助成、および管理運営業務タスクを統合管理します。</p>
@@ -113,6 +113,15 @@
 
                 <!-- 学会発表フォーム -->
                 <div id="form-conference" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                    <div id="conf-copy-container" class="lg:col-span-4 bg-blue-50/70 border border-blue-200 rounded-lg p-3 hidden">
+                        <label class="block text-xs font-bold text-blue-800 mb-1.5 flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            登録済みの学会から基本情報（大会名・開催日・開催地・URL）をコピー
+                        </label>
+                        <select id="simConfCopySelect" onchange="copyConferenceInfo(this.value)" class="w-full p-2 rounded border border-blue-300 bg-white text-sm text-slate-700 focus:outline-none focus:border-blue-500">
+                            <option value="">-- コピーする学会を選択してください --</option>
+                        </select>
+                    </div>
                     <div class="lg:col-span-1">
                         <label class="block text-xs font-bold text-slate-500 mb-1">学会・大会名 <span class="text-red-500">*</span></label>
                         <input type="text" id="simConfName" placeholder="例: 日本語教育学会 2026春季" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
@@ -952,6 +961,57 @@
             document.getElementById('custom-recurring-date').classList.toggle('hidden', !isRecurring);
         };
 
+        function updateConferenceCopyOptions() {
+            const container = document.getElementById('conf-copy-container');
+            const select = document.getElementById('simConfCopySelect');
+            if (!container || !select) return;
+
+            const confProjects = (window.projects || [])
+                .filter(p => p.projectType === 'conference' || p.projectType === 'attendance')
+                .sort((a, b) => new Date(b.startDate || 0) - new Date(a.startDate || 0));
+
+            if (confProjects.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            // 同一の大会名＋開始日の重複をまとめて一覧化
+            const seen = new Set();
+            const uniqueList = [];
+            confProjects.forEach(p => {
+                const key = `${p.name || ''}__${p.startDate || ''}`;
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    uniqueList.push(p);
+                }
+            });
+
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">-- コピーする学会を選択してください --</option>' +
+                uniqueList.map(p => {
+                    const datePart = p.startDate ? `（${p.startDate}${p.endDate && p.endDate !== p.startDate ? '〜' + p.endDate : ''}）` : '';
+                    const locPart = p.location ? ` [${p.location}]` : '';
+                    return `<option value="${window.escapeHtml(p.id)}">${window.escapeHtml(p.name)}${window.escapeHtml(datePart)}${window.escapeHtml(locPart)}</option>`;
+                }).join('');
+            if (currentVal && uniqueList.some(p => p.id === currentVal)) {
+                select.value = currentVal;
+            }
+            container.classList.remove('hidden');
+        }
+
+        window.copyConferenceInfo = (pid) => {
+            if (!pid) return;
+            const p = window.projects.find(x => x.id === pid);
+            if (!p) return;
+            const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+            setVal('simConfName', p.name);
+            setVal('simConfStartDate', p.startDate);
+            setVal('simConfEndDate', p.endDate || p.startDate);
+            setVal('simConfLocation', p.location);
+            setVal('simConfUrl', p.url);
+            window.syncEndDate('simConfStartDate', 'simConfEndDate');
+        };
+
         window.importProject = async () => {
             const type = document.querySelector('input[name="projType"]:checked').value;
             const projImportance = document.querySelector('input[name="simProjImportance"]:checked').value;
@@ -1089,6 +1149,7 @@
             ];
             formIds.forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
             document.getElementById('simConfFormat').value = '';
+            const copySel = document.getElementById('simConfCopySelect'); if (copySel) copySel.value = '';
             document.getElementById('simConfPeerReview').value = '査読無';
             document.getElementById('simPaperFormat').value = '論文';
             document.getElementById('simPaperPeerReview').value = '査読無';
@@ -1270,6 +1331,14 @@
         };
 
         window.toggleProjectExpand = async (pid) => { const p = window.projects.find(x => x.id === pid); if(p){ p.isExpanded = !p.isExpanded; window.render(); await saveProject(p); } };
+        window.updateConferenceFormat = async (pid, newFormat) => {
+            const p = window.projects.find(x => x.id === pid);
+            if (p && p.presentationFormat !== newFormat) {
+                p.presentationFormat = newFormat;
+                window.render();
+                await saveProject(p);
+            }
+        };
         window.toggleVaultExpand = (pid) => { window.vaultExpandedIds[pid] = !window.vaultExpandedIds[pid]; window.render(); };
         window.startEdit = (id) => { const p = window.projects.find(x => x.id === id); if(p){ p.isEditing = true; p.isExpanded = true; window.vaultExpandedIds[id] = true; window.render(); }};
         window.cancelEdit = (id) => { const p = window.projects.find(x => x.id === id); if(p){ p.isEditing = false; window.render(); }};
@@ -1449,7 +1518,16 @@
                     ` : proj.projectType === 'custom' ? `
                         <div class="md:col-span-3">担当者: <input type="text" id="editCustomPerson_${proj.id}" value="${window.escapeHtml(proj.pi)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
                     ` : proj.projectType === 'conference' ? `
-                        <div class="md:col-span-3">発表者: <input type="text" id="editStatus_${proj.id}" value="${window.escapeHtml(proj.presentationStatus)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                        <div class="md:col-span-2">発表者: <input type="text" id="editStatus_${proj.id}" value="${window.escapeHtml(proj.presentationStatus)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                        <div>発表形式: <select id="editFormat_${proj.id}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500">
+                            <option value="" ${!proj.presentationFormat ? 'selected' : ''}>未定 / 選択なし</option>
+                            <option value="口頭発表" ${proj.presentationFormat === '口頭発表' ? 'selected' : ''}>口頭発表</option>
+                            <option value="ポスター発表" ${proj.presentationFormat === 'ポスター発表' ? 'selected' : ''}>ポスター発表</option>
+                            <option value="パネルセッション" ${proj.presentationFormat === 'パネルセッション' ? 'selected' : ''}>パネルセッション</option>
+                            <option value="デモ" ${proj.presentationFormat === 'デモ' ? 'selected' : ''}>デモ</option>
+                            <option value="交流ひろば" ${proj.presentationFormat === '交流ひろば' ? 'selected' : ''}>交流ひろば</option>
+                            <option value="その他" ${proj.presentationFormat === 'その他' ? 'selected' : ''}>その他</option>
+                        </select></div>
                     ` : proj.projectType === 'paper' ? `
                         <div class="md:col-span-2">著者: <input type="text" id="editStatus_${proj.id}" value="${window.escapeHtml(proj.presentationStatus)}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
                         <div>論文集ページ: <input type="text" id="editPages_${proj.id}" value="${window.escapeHtml(proj.pages || '')}" placeholder="例: pp.91-98" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
@@ -1537,6 +1615,7 @@
         }
 
         window.render = () => {
+            updateConferenceCopyOptions();
             const container = document.getElementById('content-area');
             const stats = document.getElementById('overview-stats');
             const filterDiv = document.getElementById('timeline-filters');
@@ -1620,6 +1699,15 @@
                             <div>
                                 <h3 class="text-lg font-black flex items-center flex-wrap gap-1">
                                     ${icon} ${window.escapeHtml(proj.name)}
+                                    ${proj.projectType === 'conference' ? `<select onclick="event.stopPropagation()" onchange="updateConferenceFormat('${proj.id}', this.value)" title="発表種目を変更" class="text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200 rounded px-1.5 py-0.5 ml-1 cursor-pointer hover:bg-blue-100 focus:outline-none focus:ring-1 focus:ring-blue-400">
+                                        <option value="" ${!proj.presentationFormat ? 'selected' : ''}>種目未定</option>
+                                        <option value="口頭発表" ${proj.presentationFormat === '口頭発表' ? 'selected' : ''}>口頭発表</option>
+                                        <option value="ポスター発表" ${proj.presentationFormat === 'ポスター発表' ? 'selected' : ''}>ポスター発表</option>
+                                        <option value="パネルセッション" ${proj.presentationFormat === 'パネルセッション' ? 'selected' : ''}>パネルセッション</option>
+                                        <option value="デモ" ${proj.presentationFormat === 'デモ' ? 'selected' : ''}>デモ</option>
+                                        <option value="交流ひろば" ${proj.presentationFormat === '交流ひろば' ? 'selected' : ''}>交流ひろば</option>
+                                        <option value="その他" ${proj.presentationFormat === 'その他' ? 'selected' : ''}>その他</option>
+                                    </select>` : ''}
                                     ${proj.projectType === 'attendance' ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 border border-teal-200 font-bold ml-1">発表無し</span>' : ''}
                                     ${impBadge ? `<span class="ml-1">${impBadge}</span>` : ''}
                                     ${proj.projectType === 'conference' || proj.projectType === 'paper' ? `<span class="text-[10px] px-1.5 py-0.5 rounded border inline-flex items-center gap-0.5 ${proj.peerReview === '査読有' ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-500 border-slate-200'} ml-2 font-bold">${proj.peerReview === '査読有' ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>' : ''}${window.escapeHtml(proj.peerReview) || '査読無'}</span>` : ''}
@@ -1883,6 +1971,7 @@
                                 ${personInfo ? `<div><span class="font-bold text-slate-500">発表者・著者・担当：</span>${window.escapeHtml(personInfo)}</div>` : ''}
                                 ${p.location ? `<div><span class="font-bold text-slate-500">${p.projectType === 'paper' ? '規定メモ' : '開催地・場所'}：</span>${window.escapeHtml(p.location)}</div>` : ''}
                                 ${p.projectType === 'conference' ? `
+                                    ${p.presentationFormat ? `<div><span class="font-bold text-slate-500">発表形式：</span>${window.escapeHtml(p.presentationFormat)}</div>` : ''}
                                     <div><span class="font-bold text-slate-500">予稿掲載誌名：</span>${p.proceedingsName ? window.escapeHtml(p.proceedingsName) : '<span class="text-slate-400">未入力（右上の「編集」から追記できます）</span>'}</div>
                                     <div><span class="font-bold text-slate-500">掲載ページ：</span>${formattedPages ? window.escapeHtml(formattedPages) : '<span class="text-slate-400">未入力（右上の「編集」から追記できます）</span>'}</div>
                                 ` : p.projectType === 'paper' ? `
