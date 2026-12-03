@@ -38,7 +38,7 @@
             <div class="flex-1 w-full border-l-8 border-indigo-800 pl-6">
                 <h1 class="text-2xl md:text-3xl font-black text-slate-900 flex flex-wrap items-center gap-3 tracking-tight">
                     日本語教育・研究活動スケジュール管理
-                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">261203-01版</span>
+                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">261203-02版</span>
                     <span id="sync-status"></span>
                 </h1>
                 <p class="text-slate-500 mt-2 font-medium text-sm md:text-base">学会・論文・研究助成、および管理運営業務タスクを統合管理します。</p>
@@ -442,6 +442,7 @@
         window.forceAdmin = false; 
         window.vaultExpandedIds = {}; // 保管庫内の展開状態を管理
         window.achievementConfFormat = 'conference'; // 業績リストの学会発表形式 ('conference' | 'proceedings')
+        window.vaultCompletedSort = 'newest'; // 完了プロジェクトの並び順 ('oldest' | 'newest' | 'importance')
         
         // 既存データと完全互換の保存領域
         const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'academic_manager_v1'; 
@@ -1356,6 +1357,25 @@
         window.switchTab = (id) => { window.currentTab = id; window.render(); };
         window.setTimelineFilter = (filter) => { window.timelineFilter = filter; window.render(); };
         window.setAchievementConfFormat = (fmt) => { window.achievementConfFormat = fmt; window.render(); };
+        window.setVaultCompletedSort = (sortOrder) => { window.vaultCompletedSort = sortOrder; window.render(); };
+
+        function sortCompletedProjects(items) {
+            const impRank = { highest: 3, high: 2, low: 1 };
+            return [...items].sort((a, b) => {
+                const timeA = a.startDate ? new Date(a.startDate).getTime() : 0;
+                const timeB = b.startDate ? new Date(b.startDate).getTime() : 0;
+                if (window.vaultCompletedSort === 'oldest') {
+                    return timeA - timeB;
+                } else if (window.vaultCompletedSort === 'importance') {
+                    const rankDiff = (impRank[b.importance] || 0) - (impRank[a.importance] || 0);
+                    if (rankDiff !== 0) return rankDiff;
+                    return timeB - timeA;
+                } else {
+                    // newest
+                    return timeB - timeA;
+                }
+            });
+        }
 
         function formatConferenceDateRange(startDate, endDate) {
             if (!startDate) return '';
@@ -1813,8 +1833,20 @@
                     }
                     const formattedPages = (p.projectType === 'conference' || p.projectType === 'paper') ? formatProjectPages(p) : '';
                     const displayPages = formattedPages ? ` | 📖 ${window.escapeHtml(formattedPages)}` : '';
+                    let impBadge = '';
+                    let impBorder = 'border-slate-200';
+                    if (p.importance === 'highest') {
+                        impBadge = '<span class="bg-rose-100 text-rose-700 text-[10px] px-1.5 py-0.5 rounded border border-rose-200 font-bold whitespace-nowrap">最重要</span>';
+                        impBorder = 'border-slate-200 border-l-[5px] border-l-rose-500';
+                    } else if (p.importance === 'high') {
+                        impBadge = '<span class="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.5 rounded border border-orange-200 font-bold whitespace-nowrap">重要</span>';
+                        impBorder = 'border-slate-200 border-l-[5px] border-l-orange-500';
+                    } else if (p.importance === 'low') {
+                        impBadge = '<span class="bg-yellow-100 text-yellow-700 text-[10px] px-1.5 py-0.5 rounded border border-yellow-200 font-bold whitespace-nowrap">やや重要</span>';
+                        impBorder = 'border-slate-200 border-l-[5px] border-l-yellow-400';
+                    }
 
-                    return `<div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                    return `<div class="bg-white border ${impBorder} rounded-xl shadow-sm overflow-hidden">
                         ${p.isEditing ? buildEditFormHtml(p) : `
                         <div class="p-3.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleVaultExpand('${p.id}')">
                             <div class="flex items-start gap-2.5 flex-1 min-w-0">
@@ -1824,6 +1856,7 @@
                                 <div class="min-w-0">
                                     <div class="flex items-center flex-wrap gap-1.5">
                                         <b class="text-slate-800 text-base">${window.escapeHtml(p.name)}</b>
+                                        ${impBadge}
                                         ${attCount > 0 ? `<span class="text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded-full font-bold">📎 ${attCount}件</span>` : ''}
                                     </div>
                                     <div class="text-xs text-slate-500 mt-0.5">
@@ -1903,15 +1936,31 @@
                 </div>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <div>
-                        <h3 class="font-black mb-4 text-lg flex items-center gap-2 border-b-2 border-slate-200 pb-2">
-                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            完了プロジェクト
-                        </h3>
-                        ${renderGroup(completed.filter(x=>x.projectType==='conference'), '学会発表')}
-                        ${renderGroup(completed.filter(x=>x.projectType==='attendance'), '学会参加（発表無し）')}
-                        ${renderGroup(completed.filter(x=>x.projectType==='paper'), '論文投稿')}
-                        ${renderGroup(completed.filter(x=>x.projectType==='grant'), '研究助成')}
-                        ${renderGroup(completed.filter(x=>x.projectType==='custom'), 'その他')}
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b-2 border-slate-200 pb-2">
+                            <h3 class="font-black text-lg flex items-center gap-2">
+                                <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                完了プロジェクト
+                            </h3>
+                            <div class="flex flex-wrap items-center gap-1 bg-white p-1 rounded-lg border border-slate-200 text-xs">
+                                <label class="px-2 py-1 rounded cursor-pointer font-bold transition ${window.vaultCompletedSort === 'newest' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+                                    <input type="radio" name="vaultCompletedSort" value="newest" ${window.vaultCompletedSort === 'newest' ? 'checked' : ''} onchange="setVaultCompletedSort('newest')" class="hidden">
+                                    新しい順
+                                </label>
+                                <label class="px-2 py-1 rounded cursor-pointer font-bold transition ${window.vaultCompletedSort === 'oldest' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+                                    <input type="radio" name="vaultCompletedSort" value="oldest" ${window.vaultCompletedSort === 'oldest' ? 'checked' : ''} onchange="setVaultCompletedSort('oldest')" class="hidden">
+                                    古い順
+                                </label>
+                                <label class="px-2 py-1 rounded cursor-pointer font-bold transition ${window.vaultCompletedSort === 'importance' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+                                    <input type="radio" name="vaultCompletedSort" value="importance" ${window.vaultCompletedSort === 'importance' ? 'checked' : ''} onchange="setVaultCompletedSort('importance')" class="hidden">
+                                    重要度順
+                                </label>
+                            </div>
+                        </div>
+                        ${renderGroup(sortCompletedProjects(completed.filter(x=>x.projectType==='conference')), '学会発表')}
+                        ${renderGroup(sortCompletedProjects(completed.filter(x=>x.projectType==='attendance')), '学会参加（発表無し）')}
+                        ${renderGroup(sortCompletedProjects(completed.filter(x=>x.projectType==='paper')), '論文投稿')}
+                        ${renderGroup(sortCompletedProjects(completed.filter(x=>x.projectType==='grant')), '研究助成')}
+                        ${renderGroup(sortCompletedProjects(completed.filter(x=>x.projectType==='custom')), 'その他')}
                     </div>
                     <div>
                         <h3 class="font-black mb-4 text-lg flex items-center gap-2 border-b-2 border-slate-200 pb-2">
