@@ -935,6 +935,7 @@
                 showError("保存エラーが発生しました。"); 
             }
             window.render();
+            window.scheduleAutoBackup(); //
         }
 
         window.toggleAddForm = () => {
