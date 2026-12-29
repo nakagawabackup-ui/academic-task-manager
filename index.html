@@ -38,7 +38,7 @@
             <div class="flex-1 w-full border-l-8 border-indigo-800 pl-6">
                 <h1 class="text-2xl md:text-3xl font-black text-slate-900 flex flex-wrap items-center gap-3 tracking-tight">
                     日本語教育・研究活動スケジュール管理
-                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">261212-01版</span>
+                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">261203-05版</span>
                     <span id="sync-status"></span>
                 </h1>
                 <p class="text-slate-500 mt-2 font-medium text-sm md:text-base">学会・論文・研究助成、および管理運営業務タスクを統合管理します。</p>
@@ -449,11 +449,10 @@
         window.timelineFilter = 'all'; 
         window.isAdmin = false;
         window.forceAdmin = false; 
-        window.vaultExpandedIds = {};
-        window.achievementConfFormat = 'conference';
-        window.vaultCompletedSort = 'newest';
-        window.taskMemoOpenIds = {};
-        window.editingDateTaskId = null; // カレンダー操作中のタスクIDを保持（意図しない再描画防止）
+        window.vaultExpandedIds = {}; // 保管庫内の展開状態を管理
+        window.achievementConfFormat = 'conference'; // 業績リストの学会発表形式 ('conference' | 'proceedings')
+        window.vaultCompletedSort = 'newest'; // 完了プロジェクトの並び順 ('oldest' | 'newest' | 'importance')
+        window.taskMemoOpenIds = {}; // タスクのメモ欄開閉状態を管理
         
         // 既存データと完全互換の保存領域
         const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'academic_manager_v1'; 
@@ -467,6 +466,7 @@
             });
         };
 
+        // 学会発表の開始・終了ページを整形するヘルパー（旧pagesフィールドにも後方互換対応）
         function getConferencePageRange(proj) {
             let start = (proj.pageStart || '').trim();
             let end = (proj.pageEnd || '').trim();
@@ -496,6 +496,7 @@
             return (proj.pages || '').trim();
         }
 
+        // 学会発表タスクテンプレート（base: 'start' または 'end'）
         const TASK_TEMPLATES_CONF = [
             { name: '入会手続き', offsetDays: -120, base: 'start' },
             { name: '年会費支払い', offsetDays: -120, base: 'start' },
@@ -511,6 +512,7 @@
             { name: '報告書提出', offsetDays: 3, base: 'end' }
         ];
 
+        // 学会参加（発表無し）タスクテンプレート
         const TASK_TEMPLATES_ATTENDANCE = [
             { name: '入会手続き', offsetDays: -120, base: 'start' },
             { name: '年会費支払い', offsetDays: -120, base: 'start' },
@@ -661,6 +663,7 @@
             });
         };
 
+        // Excelバックアップ書き出し（2シート構成・全ステータス）
         window.exportToExcel = async () => {
             if (typeof XLSX === 'undefined') {
                 await window.customAlert("Excel出力ライブラリの読み込みに失敗しました。ページを再読み込みしてください。");
@@ -847,31 +850,75 @@
             if (el) { el.textContent = msg; el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 10000); }
         };
 
-        // 修正：読み込み時に「査読結果通知」の日付を強制上書き・再保存する処理を削除
         function fallbackInit() {
             const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
             if (savedData) { 
                 try { 
                     window.projects = JSON.parse(savedData); 
+                    let migrated = false;
+                    window.projects.forEach(p => {
+                        if ((p.projectType === 'conference' || p.projectType === 'paper') && p.peerReview === '査読有') {
+                            let d = new Date(p.startDate);
+                            if (p.projectType === 'conference') {
+                                d.setDate(d.getDate() - 90);
+                            }
+                            d.setMonth(d.getMonth() + 2);
+                            const correctDueDate = d.toISOString().split('T')[0];
+
+                            const existingTask = p.tasks.find(t => t.name === '査読結果通知');
+                            if (!existingTask) {
+                                p.tasks.push({ id: 't_' + Math.random().toString(36).substr(2, 9), name: '査読結果通知', dueDate: correctDueDate, completed: false, priority: 0 });
+                                p.tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
+                                migrated = true;
+                            } else if (existingTask.dueDate !== correctDueDate) {
+                                existingTask.dueDate = correctDueDate;
+                                p.tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
+                                migrated = true;
+                            }
+                        }
+                    });
+                    if (migrated) {
+                        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(window.projects));
+                    }
                 } catch(e) { window.projects = []; } 
             }
             window.render();
         }
 
-        // 修正：同期時に「査読結果通知」の日付を強制上書き・再保存する処理を削除
         function setupFirestoreListener() {
             if (!currentUser) return;
             const projectsRef = collection(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'projects');
             onSnapshot(projectsRef, (snapshot) => {
                 let synced = [];
                 snapshot.forEach(document => { 
-                    synced.push({ id: document.id, ...document.data() }); 
+                    let p = { id: document.id, ...document.data() }; 
+                    if ((p.projectType === 'conference' || p.projectType === 'paper') && p.peerReview === '査読有') {
+                        let d = new Date(p.startDate);
+                        if (p.projectType === 'conference') {
+                            d.setDate(d.getDate() - 90);
+                        }
+                        d.setMonth(d.getMonth() + 2);
+                        const correctDueDate = d.toISOString().split('T')[0];
+
+                        const existingTask = p.tasks.find(t => t.name === '査読結果通知');
+                        let needsUpdate = false;
+                        if (!existingTask) {
+                            p.tasks.push({ id: 't_' + Math.random().toString(36).substr(2, 9), name: '査読結果通知', dueDate: correctDueDate, completed: false, priority: 0 });
+                            needsUpdate = true;
+                        } else if (existingTask.dueDate !== correctDueDate) {
+                            existingTask.dueDate = correctDueDate;
+                            needsUpdate = true;
+                        }
+                        
+                        if (needsUpdate) {
+                            p.tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
+                            setDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'projects', p.id), p);
+                        }
+                    }
+                    synced.push(p); 
                 });
                 window.projects = synced;
-                // カレンダー操作中の場合は再描画を保留し、入力欄の入れ替わりを防ぐ
-                if (!window.editingDateTaskId) {
-                    window.render();
-                }
+                window.render();
             });
         }
 
@@ -887,9 +934,8 @@
                 console.error(e);
                 showError("保存エラーが発生しました。"); 
             }
-            if (!window.editingDateTaskId) {
-                window.render();
-            }
+            window.render();
+            window.scheduleAutoBackup(); //
         }
 
         window.toggleAddForm = () => {
@@ -932,6 +978,7 @@
                 return;
             }
 
+            // 同一の大会名＋開始日の重複をまとめて一覧化
             const seen = new Set();
             const uniqueList = [];
             confProjects.forEach(p => {
@@ -1095,6 +1142,7 @@
             await saveProject(newProj);
             window.toggleAddForm();
             
+            // リセット
             const formIds = [
                 'simConfName', 'simConfTitle', 'simConfStatus', 'simConfProceedingsName', 'simConfPageStart', 'simConfPageEnd', 'simConfUrl', 'simConfLocation', 'simConfMemo', 'simConfStartDate', 'simConfEndDate',
                 'simAttName', 'simAttLocation', 'simAttUrl', 'simAttMemo', 'simAttStartDate', 'simAttEndDate',
@@ -1178,15 +1226,13 @@
             }
         };
 
-        // 日付変更の開始・確定を安全に制御（カレンダー操作中の並び替えによる他タスクへの波及を防止）
+        window.editingDateTaskId = null;
         window.startDateEdit = (tid) => {
             window.editingDateTaskId = tid;
         };
-
         window.commitDateEdit = async (pid, tid, inputEl) => {
             const val = inputEl ? inputEl.value : '';
             window.editingDateTaskId = null;
-            // YYYY-MM-DD の完全な日付形式（10桁）のときのみ更新する
             if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) {
                 window.render();
                 return;
@@ -1205,6 +1251,8 @@
                     }
                 }
             } catch(e) { console.error("commitDateEdit error", e); }
+        };
+       
         };
 
         window.deleteTask = async (pid, tid) => {
@@ -1429,6 +1477,7 @@
                     if (rankDiff !== 0) return rankDiff;
                     return timeB - timeA;
                 } else {
+                    // newest
                     return timeB - timeA;
                 }
             });
@@ -1450,17 +1499,20 @@
             return `${startStr}～${ey}年${em}月${ed}日`;
         }
 
+        // 業績リスト出力（学会ベース / 予稿ベース切替対応、学会参加(発表無し)は除外）
         window.generateAchievementText = () => {
             const completed = window.projects.filter(p => p.status === 'completed');
             let text = "■ 学会発表\n";
             completed.filter(p => p.projectType === 'conference').forEach(p => {
                 const yr = p.startDate ? new Date(p.startDate).getFullYear() : '年不明';
                 if (window.achievementConfFormat === 'proceedings') {
+                    // 予稿ベース（掲載誌名・掲載ページ）
                     const journalPart = p.proceedingsName && p.proceedingsName.trim() ? `『${p.proceedingsName.trim()}』` : p.name;
                     const formattedPages = formatProjectPages(p);
                     const pagePart = formattedPages ? `, ${formattedPages}` : '';
                     text += `${p.presentationStatus || '(発表者)'}（${yr}）「${p.presentationTitle || '(題名)'}」${journalPart}${pagePart}\n`;
                 } else {
+                    // 学会ベース（開催日時・会場）
                     const dateStr = formatConferenceDateRange(p.startDate, p.endDate);
                     const locStr = p.location && p.location.trim() ? p.location.trim() : '';
                     const detailItems = [dateStr, locStr].filter(Boolean);
@@ -1483,6 +1535,7 @@
             const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '業績リスト.txt'; a.click();
         };
 
+        // 共通のプロジェクト編集フォームHTML生成（プロジェクト管理・保管庫の両方で使用）
         function buildEditFormHtml(proj) {
             const hasEndDate = proj.projectType === 'conference' || proj.projectType === 'attendance';
             const confRange = proj.projectType === 'conference' ? getConferencePageRange(proj) : { start: '', end: '' };
@@ -1563,6 +1616,7 @@
             </div>`;
         }
 
+        // 共通の添付ファイル・リンクHTML生成（プロジェクト管理・保管庫の両方で使用）
         function buildAttachmentsHtml(proj, prefix = '') {
             return `<div class="p-4 bg-white border-t border-slate-200">
                 <h4 class="text-sm font-bold text-slate-700 mb-2 flex items-center gap-1">
@@ -1873,7 +1927,7 @@
                             </td>
                             <td class="p-3 text-xs sm:text-sm align-top">
                                 <div class="flex items-center gap-1">
-                                    <input type="date" value="${window.escapeHtml(t.dueDate)}" onclick="event.stopPropagation()" onfocus="startDateEdit('${t.id}')" onblur="commitDateEdit('${t.pId}','${t.id}', this)" onkeydown="if(event.key==='Enter'){this.blur();}" class="bg-transparent border border-transparent hover:border-slate-300 outline-none cursor-pointer hover:bg-white p-1 rounded w-full max-w-[120px] transition-all font-mono ${t.completed?'opacity-50': isOverdue ? 'text-rose-600 font-bold bg-rose-100' : 'text-slate-700'}">
+                                    <input type="date" value="${window.escapeHtml(t.dueDate)}" onclick="event.stopPropagation()" onfocus="startDateEdit('${t.id}')" onblur="commitDateEdit('${proj.id}','${t.id}', this)" onkeydown="if(event.key==='Enter'){this.blur();}" class="bg-transparent border border-transparent hover:border-slate-300 outline-none cursor-pointer hover:bg-white p-1 rounded w-full max-w-[120px] transition-all font-mono ${t.completed?'opacity-50': isOverdue ? 'text-rose-600 font-bold bg-rose-100' : 'text-slate-700'}">
                                 </div>
                             </td>
                             <td class="p-3 group align-top">
@@ -2074,6 +2128,265 @@
                 </div>
             `;
         };
+         const GAS_BACKUP_URL = "https://script.google.com/macros/s/AKfycbzo6NhmPxrcJ_o-xGYIp-zDNgzAXkH7uYKV7KFecpynw76Yw3dRjKM2HL1QIKx5YY2u/exec";
+
+        let autoBackupTimer = null;
+        let isBackingUp = false;
+
+        window.scheduleAutoBackup = () => {
+            if (!GAS_BACKUP_URL) return;
+            if (autoBackupTimer) clearTimeout(autoBackupTimer);
+            autoBackupTimer = setTimeout(() => {
+                window.backupToGoogleSheets(true);
+            }, 5000);
+        };
+
+        window.backupToGoogleSheets = async (silent = false) => {
+            if (!window.projects || window.projects.length === 0) {
+                if (!silent) await window.customAlert("バックアップするデータがありません。");
+                return;
+            }
+            if (!GAS_BACKUP_URL) {
+                if (!silent) await window.customAlert("GASのウェブアプリURLが設定されていません。");
+                return;
+            }
+            if (isBackingUp) return;
+
+            isBackingUp = true;
+            const btn = document.getElementById("sheets-backup-btn");
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = silent ? "自動保存中..." : "保存中...";
+            }
+
+            try {
+                const projRows = [
+                    ["ID", "プロジェクト名", "種別", "ステータス", "目標日", "重要度", "会場・誌名", "メモ"]
+                ];
+                const taskRows = [
+                    ["プロジェクト名", "タスク名", "期日", "完了", "優先度", "タスクメモ"]
+                ];
+
+                window.projects.forEach((p) => {
+                    projRows.push([
+                        p.id || "",
+                        p.title || "",
+                        p.type || "",
+                        p.status || "active",
+                        p.targetDate || "",
+                        p.importance || "",
+                        p.venue || "",
+                        p.memo || ""
+                    ]);
+                    (p.tasks || []).forEach((t) => {
+                        taskRows.push([
+                            p.title || "",
+                            t.title || "",
+                            t.dueDate || "",
+                            t.completed ? "完了" : "未完了",
+                            t.priority || "",
+                            t.memo || ""
+                        ]);
+                    });
+                });
+
+                await fetch(GAS_BACKUP_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ projects: projRows, tasks: taskRows })
+                });
+
+                if (!silent) {
+                    await window.customAlert("Googleスプレッドシートへバックアップを送信しました。", "バックアップ送信完了");
+                }
+            } catch (e) {
+                console.error("Sheets backup error:", e);
+                if (!silent) {
+                    await window.customAlert("スプレッドシートへの保存に失敗しました。\n" + e.message, "通信エラー");
+                }
+            } finally {
+                isBackingUp = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = "スプレッドシート保存";
+                }
+            }
+        };
     </script>
+<script>
+const GAS_BACKUP_URL = "https://script.google.com/macros/s/AKfycbzo6NhmPxrcJ_o-xGYIp-zDNgzAXkH7uYKV7KFecpynw76Yw3dRjKM2HL1QIKx5YY2u/exec";
+
+let autoBackupTimer = null;
+let isBackingUp = false;
+
+window.scheduleAutoBackup = () => {
+    if (!GAS_BACKUP_URL) return;
+    if (autoBackupTimer) clearTimeout(autoBackupTimer);
+    autoBackupTimer = setTimeout(() => {
+        window.backupToGoogleSheets(true);
+    }, 5000);
+};
+
+window.backupToGoogleSheets = async (silent = false) => {
+    if (!window.projects || window.projects.length === 0) {
+        if (!silent) {
+            if (window.customAlert) await window.customAlert("バックアップするデータがありません。");
+            else alert("バックアップするデータがありません。");
+        }
+        return;
+    }
+    if (isBackingUp) return;
+
+    isBackingUp = true;
+    const btn = document.getElementById("sheets-backup-btn");
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = silent ? "自動保存中..." : "保存中...";
+    }
+
+    try {
+        const projRows = [
+            ["ID", "プロジェクト名", "種別", "ステータス", "目標日", "重要度", "会場・誌名", "メモ"]
+        ];
+        const taskRows = [
+            ["プロジェクト名", "タスク名", "期日", "完了", "優先度", "タスクメモ"]
+        ];
+
+        window.projects.forEach((p) => {
+            projRows.push([
+                p.id || "",
+                p.title || "",
+                p.type || "",
+                p.status || "active",
+                p.targetDate || "",
+                p.importance || "",
+                p.venue || "",
+                p.memo || ""
+            ]);
+            (p.tasks || []).forEach((t) => {
+                taskRows.push([
+                    p.title || "",
+                    t.title || "",
+                    t.dueDate || "",
+                    t.completed ? "完了" : "未完了",
+                    t.priority || "",
+                    t.memo || ""
+                ]);
+            });
+        });
+
+        await fetch(GAS_BACKUP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ projects: projRows, tasks: taskRows })
+        });
+
+        if (!silent) {
+            if (window.customAlert) await window.customAlert("Googleスプレッドシートへバックアップを送信しました。", "バックアップ送信完了");
+            else console.log("Googleスプレッドシートへバックアップを送信しました。");
+        }
+    } catch (e) {
+        console.error("Sheets backup error:", e);
+        if (!silent) {
+            if (window.customAlert) await window.customAlert("スプレッドシートへの保存に失敗しました。\n" + e.message, "通信エラー");
+        }
+    } finally {
+        isBackingUp = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = "スプレッドシート保存";
+        }
+    }
+};
+</script>
+<script>
+const GAS_BACKUP_URL = "https://script.google.com/macros/s/AKfycbzo6NhmPxrcJ_o-xGYIp-zDNgzAXkH7uYKV7KFecpynw76Yw3dRjKM2HL1QIKx5YY2u/exec";
+
+let autoBackupTimer = null;
+let isBackingUp = false;
+
+window.scheduleAutoBackup = () => {
+    if (!GAS_BACKUP_URL) return;
+    if (autoBackupTimer) clearTimeout(autoBackupTimer);
+    autoBackupTimer = setTimeout(() => {
+        window.backupToGoogleSheets(true);
+    }, 5000);
+};
+
+window.backupToGoogleSheets = async (silent = false) => {
+    if (!window.projects || window.projects.length === 0) {
+        if (!silent) {
+            if (window.customAlert) await window.customAlert("バックアップするデータがありません。");
+            else alert("バックアップするデータがありません。");
+        }
+        return;
+    }
+    if (isBackingUp) return;
+
+    isBackingUp = true;
+    const btn = document.getElementById("sheets-backup-btn");
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = silent ? "自動保存中..." : "保存中...";
+    }
+
+    try {
+        const projRows = [
+            ["ID", "プロジェクト名", "種別", "ステータス", "目標日", "重要度", "会場・誌名", "メモ"]
+        ];
+        const taskRows = [
+            ["プロジェクト名", "タスク名", "期日", "完了", "優先度", "タスクメモ"]
+        ];
+
+        window.projects.forEach((p) => {
+            projRows.push([
+                p.id || "",
+                p.title || "",
+                p.type || "",
+                p.status || "active",
+                p.targetDate || "",
+                p.importance || "",
+                p.venue || "",
+                p.memo || ""
+            ]);
+            (p.tasks || []).forEach((t) => {
+                taskRows.push([
+                    p.title || "",
+                    t.title || "",
+                    t.dueDate || "",
+                    t.completed ? "完了" : "未完了",
+                    t.priority || "",
+                    t.memo || ""
+                ]);
+            });
+        });
+
+        await fetch(GAS_BACKUP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ projects: projRows, tasks: taskRows })
+        });
+
+        if (!silent) {
+            if (window.customAlert) await window.customAlert("Googleスプレッドシートへバックアップを送信しました。", "バックアップ送信完了");
+            else console.log("Googleスプレッドシートへバックアップを送信しました。");
+        }
+    } catch (e) {
+        console.error("Sheets backup error:", e);
+        if (!silent) {
+            if (window.customAlert) await window.customAlert("スプレッドシートへの保存に失敗しました。\n" + e.message, "通信エラー");
+        }
+    } finally {
+        isBackingUp = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = "スプレッドシート保存";
+        }
+    }
+};
+</script>
 </body>
 </html>
