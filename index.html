@@ -1926,7 +1926,7 @@
                             </td>
                             <td class="p-3 text-xs sm:text-sm align-top">
                                 <div class="flex items-center gap-1">
-                                    <input type="date" value="${window.escapeHtml(t.dueDate)}" onclick="event.stopPropagation()" onfocus="startDateEdit('${t.id}')" onblur="commitDateEdit('${proj.id}','${t.id}', this)" onkeydown="if(event.key==='Enter'){this.blur();}" class="bg-transparent border border-transparent hover:border-slate-300 outline-none cursor-pointer hover:bg-white p-1 rounded w-full max-w-[120px] transition-all font-mono ${t.completed?'opacity-50': isOverdue ? 'text-rose-600 font-bold bg-rose-100' : 'text-slate-700'}">
+                                    <input type="date" value="${window.escapeHtml(t.dueDate)}" onclick="event.stopPropagation()" onfocus="startDateEdit('${t.id}')"onblur="commitDateEdit('${t.pId}','${t.id}', this)" onkeydown="if(event.key==='Enter'){this.blur();}" class="bg-transparent border border-transparent hover:border-slate-300 outline-none cursor-pointer hover:bg-white p-1 rounded w-full max-w-[120px] transition-all font-mono ${t.completed?'opacity-50': isOverdue ? 'text-rose-600 font-bold bg-rose-100' : 'text-slate-700'}">
                                 </div>
                             </td>
                             <td class="p-3 group align-top">
@@ -2147,7 +2147,7 @@ window.backupToGoogleSheets = async (silent = false) => {
     if (!window.projects || window.projects.length === 0) {
         if (!silent) {
             if (window.customAlert) await window.customAlert("バックアップするデータがありません。");
-            else alert("バックアップするデータがありません。");
+            else console.log("バックアップするデータがありません。");
         }
         return;
     }
@@ -2162,7 +2162,7 @@ window.backupToGoogleSheets = async (silent = false) => {
 
     try {
         const projRows = [
-            ["ID", "プロジェクト名", "種別", "ステータス", "目標日", "重要度", "会場・誌名", "メモ"]
+            ["ID", "プロジェクト名", "種別", "ステータス", "開始日/〆切", "終了日", "重要度", "会場・規定メモ", "メモ"]
         ];
         const taskRows = [
             ["プロジェクト名", "タスク名", "期日", "完了", "優先度", "タスクメモ"]
@@ -2171,21 +2171,22 @@ window.backupToGoogleSheets = async (silent = false) => {
         window.projects.forEach((p) => {
             projRows.push([
                 p.id || "",
-                p.title || "",
-                p.type || "",
+                p.name || "",
+                p.projectType || "",
                 p.status || "active",
-                p.targetDate || "",
+                p.startDate || "",
+                p.endDate || p.startDate || "",
                 p.importance || "",
-                p.venue || "",
+                p.location || "",
                 p.memo || ""
             ]);
             (p.tasks || []).forEach((t) => {
                 taskRows.push([
-                    p.title || "",
-                    t.title || "",
+                    p.name || "",
+                    t.name || "",
                     t.dueDate || "",
                     t.completed ? "完了" : "未完了",
-                    t.priority || "",
+                    t.priority || 0,
                     t.memo || ""
                 ]);
             });
@@ -2199,13 +2200,13 @@ window.backupToGoogleSheets = async (silent = false) => {
         });
 
         if (!silent) {
-            if (window.customAlert) await window.customAlert("Googleスプレッドシートへバックアップを送信しました。", "バックアップ送信完了");
+            if (window.customAlert) await window.customAlert("Googleスプレッドシートへバックアップを送信しました。");
             else console.log("Googleスプレッドシートへバックアップを送信しました。");
         }
     } catch (e) {
         console.error("Sheets backup error:", e);
         if (!silent) {
-            if (window.customAlert) await window.customAlert("スプレッドシートへの保存に失敗しました。\n" + e.message, "通信エラー");
+            if (window.customAlert) await window.customAlert("スプレッドシートへの保存に失敗しました。\n" + e.message);
         }
     } finally {
         isBackingUp = false;
