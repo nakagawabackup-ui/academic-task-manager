@@ -2165,16 +2165,31 @@ window.backupToGoogleSheets = async (silent = false) => {
 
     try {
         const projRows = [
-            ["ID", "プロジェクト名", "種別", "ステータス", "開始日/〆切", "終了日", "重要度", "会場・規定メモ", "メモ"]
+            ["ID", "プロジェクト名", "タイトル・課題名", "発表者・著者・担当者", "種別", "ステータス", "開始日/〆切", "終了日", "重要度", "会場・規定メモ", "メモ"]
         ];
         const taskRows = [
             ["プロジェクト名", "タスク名", "期日", "完了", "優先度", "タスクメモ"]
         ];
 
         window.projects.forEach((p) => {
+            let person = "";
+            if (p.projectType === "grant") {
+                person = [
+                    p.pi ? `代表:${p.pi}` : "",
+                    p.coi ? `分担:${p.coi}` : "",
+                    p.collab ? `協力:${p.collab}` : ""
+                ].filter(Boolean).join(" / ");
+            } else if (p.projectType === "custom") {
+                person = p.pi || "";
+            } else {
+                person = p.presentationStatus || "";
+            }
+
             projRows.push([
                 p.id || "",
                 p.name || "",
+                p.presentationTitle || "",
+                person,
                 p.projectType || "",
                 p.status || "active",
                 p.startDate || "",
