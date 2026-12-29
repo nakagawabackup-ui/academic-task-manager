@@ -38,7 +38,7 @@
             <div class="flex-1 w-full border-l-8 border-indigo-800 pl-6">
                 <h1 class="text-2xl md:text-3xl font-black text-slate-900 flex flex-wrap items-center gap-3 tracking-tight">
                     日本語教育・研究活動スケジュール管理
-                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">261203-05版</span>
+                    <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200">261229-03版</span>
                     <span id="sync-status"></span>
                 </h1>
                 <p class="text-slate-500 mt-2 font-medium text-sm md:text-base">学会・論文・研究助成、および管理運営業務タスクを統合管理します。</p>
@@ -73,7 +73,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                         Excelバックアップ
                     </button>
-                    <button id="sheets-backup-btn" type="button" onclick="window.backupToGoogleSheets(false)" class="bg-blue-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-700 transition shadow-sm flex items-center gap-1.5" title="全プロジェクトとタスクをGoogleスプレッドシートへバックアップします">
+                    <button id="sheets-backup-btn" type="button" onclick="window.backupToGoogleSheets(false)" class="hidden bg-blue-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-700 transition shadow-sm flex items-center gap-1.5" title="全プロジェクトとタスクをGoogleスプレッドシートへバックアップします">
                         スプレッドシート保存
                     </button>
                     <div id="overview-stats" class="text-right text-sm text-slate-600 font-bold bg-white px-4 py-1.5 rounded-lg shadow-sm border border-slate-200 hidden md:block">
@@ -119,7 +119,7 @@
                     <div id="conf-copy-container" class="lg:col-span-4 bg-blue-50/70 border border-blue-200 rounded-lg p-3 hidden">
                         <label class="block text-xs font-bold text-blue-800 mb-1.5 flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                            登録済みの学会から基本情報（大会名・開催日・開催地・URL）をコピー
+                            登録済みの学会から基本情報（大会名・開催日・開催地・URL・公式締切）をコピー
                         </label>
                         <select id="simConfCopySelect" onchange="copyConferenceInfo(this.value)" class="w-full p-2 rounded border border-blue-300 bg-white text-sm text-slate-700 focus:outline-none focus:border-blue-500">
                             <option value="">-- コピーする学会を選択してください --</option>
@@ -186,6 +186,28 @@
                             <input type="date" id="simConfEndDate" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                         </div>
                     </div>
+                    <div class="lg:col-span-4 bg-emerald-50/60 border border-emerald-200 rounded-lg p-3">
+                        <p class="text-xs font-bold text-emerald-800 mb-1">公式の締切（任意）</p>
+                        <p class="text-xs text-slate-500 mb-2">わかる締切だけ入力してください。入力した締切から期日を決めます。空欄の項目は開催日から計算し、「目安」と表示します。</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">発表申込の締切</label>
+                                <input type="date" id="simConfDlApply" class="w-full p-2.5 rounded border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">要旨の提出締切</label>
+                                <input type="date" id="simConfDlAbstract" class="w-full p-2.5 rounded border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">予稿の提出締切</label>
+                                <input type="date" id="simConfDlPaper" class="w-full p-2.5 rounded border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">参加申込の締切</label>
+                                <input type="date" id="simConfDlRegister" class="w-full p-2.5 rounded border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                            </div>
+                        </div>
+                    </div>
                     <div class="lg:col-span-4">
                         <label class="block text-xs font-bold text-slate-500 mb-1">メモ（自由記述）</label>
                         <textarea id="simConfMemo" placeholder="共同研究者への連絡事項、旅費の予算など自由にメモできます" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" rows="2"></textarea>
@@ -214,6 +236,16 @@
                         <div class="w-1/2">
                             <label class="block text-xs font-bold text-slate-500 mb-1">終了日</label>
                             <input type="date" id="simAttEndDate" class="w-full p-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                        </div>
+                    </div>
+                    <div class="lg:col-span-4 bg-emerald-50/60 border border-emerald-200 rounded-lg p-3">
+                        <p class="text-xs font-bold text-emerald-800 mb-1">公式の締切（任意）</p>
+                        <p class="text-xs text-slate-500 mb-2">空欄の場合は開催日から計算し、「目安」と表示します。</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">参加申込の締切</label>
+                                <input type="date" id="simAttDlRegister" class="w-full p-2.5 rounded border border-slate-300 bg-white text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                            </div>
                         </div>
                     </div>
                     <div class="lg:col-span-4">
@@ -503,8 +535,8 @@
         const TASK_TEMPLATES_CONF = [
             { name: '入会手続き', offsetDays: -120, base: 'start' },
             { name: '年会費支払い', offsetDays: -120, base: 'start' },
+            { name: '発表要旨の作成', offsetDays: -97, base: 'start' },
             { name: '発表申し込み', offsetDays: -90, base: 'start' },
-            { name: '発表要旨の作成', offsetDays: -60, base: 'start' },
             { name: '参加申し込み', offsetDays: -60, base: 'start' },
             { name: '交通手段予約', offsetDays: -60, base: 'start' },
             { name: '出張手続き', offsetDays: -30, base: 'start' },
@@ -560,6 +592,125 @@
             { name: '修正箇所明記書の作成', offsetDays: 40 },
             { name: '修正原稿の再提出（Resubmission）', offsetDays: 45 }
         ];
+
+        // ===== 公式の締切にもとづく期日計算 =====
+        const DEADLINE_KEYS = ['apply', 'abstract', 'paper', 'register'];
+        const DEADLINE_LABELS = { apply: '発表申込の締切', abstract: '要旨の提出締切', paper: '予稿の提出締切', register: '参加申込の締切' };
+        const DEADLINE_PREP_DAYS = 7;   // 要旨・予稿の作成は提出締切の何日前を期日にするか
+        const DEADLINE_JOIN_DAYS = 14;  // 入会・年会費は発表申込締切の何日前までに済ませるか
+
+        function newTaskId() { return 't_' + Math.random().toString(36).substr(2, 9); }
+
+        function shiftDate(dateStr, days) {
+            const d = new Date(dateStr);
+            d.setDate(d.getDate() + days);
+            return d.toISOString().split('T')[0];
+        }
+
+        function deadlineKeysFor(type) {
+            if (type === 'conference') return DEADLINE_KEYS;
+            if (type === 'attendance') return ['register'];
+            return [];
+        }
+
+        // 締切に左右されるタスクの期日を返す（対象外のタスクは null）
+        // dateType: 'official'=公式締切 / 'estimate'=開催日からの目安 / ''=逆算した準備期日
+        function planTaskDate(name, startDate, dl) {
+            const official = (d) => ({ dueDate: d, dateType: 'official' });
+            const estimate = (days) => ({ dueDate: shiftDate(startDate, days), dateType: 'estimate' });
+            const prep = (d) => ({ dueDate: shiftDate(d, -DEADLINE_PREP_DAYS), dateType: '' });
+            switch (name) {
+                case '入会手続き':
+                case '年会費支払い': {
+                    const normal = shiftDate(startDate, -120);
+                    const limit = dl.apply ? shiftDate(dl.apply, -DEADLINE_JOIN_DAYS) : normal;
+                    return { dueDate: limit < normal ? limit : normal, dateType: '' };
+                }
+                case '発表申し込み': return dl.apply ? official(dl.apply) : estimate(-90);
+                case '発表要旨の作成': return dl.abstract ? prep(dl.abstract) : dl.apply ? prep(dl.apply) : estimate(-97);
+                case '発表要旨の提出': return dl.abstract ? official(dl.abstract) : null;
+                case '発表予稿の作成': return dl.paper ? prep(dl.paper) : estimate(-30);
+                case '発表予稿の提出': return dl.paper ? official(dl.paper) : null;
+                case '参加申し込み':
+                case '参加費支払い': return dl.register ? official(dl.register) : estimate(-60);
+                default: return null;
+            }
+        }
+
+        // 査読結果通知の目安日
+        function reviewNoticeDate(p) {
+            const applyDate = p.projectType === 'conference' && p.deadlines && p.deadlines.apply;
+            const d = new Date(p.projectType === 'conference' ? (applyDate || shiftDate(p.startDate, -90)) : p.startDate);
+            d.setMonth(d.getMonth() + 2);
+            let result = d.toISOString().split('T')[0];
+            if (p.projectType === 'conference') {
+                const dayBefore = shiftDate(p.startDate, -1);
+                if (result > dayBefore) result = dayBefore;
+            }
+            return result;
+        }
+
+        // 査読有なのに「査読結果通知」が無い場合だけ追加する（既存の期日は書き換えない）
+        function ensureReviewNoticeTask(p) {
+            if (p.projectType !== 'conference' && p.projectType !== 'paper') return false;
+            if (p.peerReview !== '査読有' || !p.startDate) return false;
+            if (!p.tasks) p.tasks = [];
+            if (p.tasks.some(t => t.name === '査読結果通知')) return false;
+            p.tasks.push({ id: newTaskId(), name: '査読結果通知', dueDate: reviewNoticeDate(p), dateType: 'estimate', completed: false, priority: 0 });
+            p.tasks.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+            return true;
+        }
+
+        // 登録済みプロジェクトの締切を変更したとき、未完了タスクの期日に反映する。変更件数を返す
+        function applyDeadlineChanges(p, changedKeys) {
+            const dl = p.deadlines || {};
+            const targets = {
+                apply: ['入会手続き', '年会費支払い', '発表要旨の作成', '発表申し込み', '査読結果通知'],
+                abstract: ['発表要旨の作成', '発表要旨の提出'],
+                paper: ['発表予稿の作成', '発表予稿の提出'],
+                register: ['参加申し込み', '参加費支払い']
+            };
+            const touched = new Set();
+            changedKeys.forEach(key => {
+                targets[key].forEach(name => {
+                    const matches = p.tasks.filter(t => t.name === name || (name.endsWith('の作成') && (t.name || '').startsWith(name)));
+                    if (!dl[key]) {
+                        // 締切を消した場合：期日は残し、「公式締切」の表示だけ外す
+                        matches.forEach(t => { if (t.dateType === 'official') { t.dateType = ''; touched.add(t.id); } });
+                        return;
+                    }
+                    const plan = name === '査読結果通知' ? { dueDate: reviewNoticeDate(p), dateType: 'estimate' } : planTaskDate(name, p.startDate, dl);
+                    if (!plan) return;
+                    if (matches.length === 0) {
+                        if (name.endsWith('の提出')) {
+                            const t = { id: newTaskId(), name, dueDate: plan.dueDate, dateType: plan.dateType, completed: false, priority: 0 };
+                            p.tasks.push(t);
+                            touched.add(t.id);
+                        }
+                        return;
+                    }
+                    matches.forEach(t => {
+                        if (t.completed) return;
+                        const isJoin = name === '入会手続き' || name === '年会費支払い';
+                        if ((isJoin || name === '査読結果通知') && t.dateType === 'manual') return;
+                        if (isJoin && plan.dueDate >= t.dueDate) return;
+                        if (t.dueDate === plan.dueDate && (t.dateType || '') === plan.dateType) return;
+                        t.dueDate = plan.dueDate;
+                        t.dateType = plan.dateType;
+                        touched.add(t.id);
+                    });
+                });
+            });
+            p.tasks.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+            return touched.size;
+        }
+
+        function getDateTypeBadge(t) {
+            if (t.completed) return '';
+            if (t.dateType === 'official') return '<span class="bg-emerald-100 text-emerald-700 text-[10px] px-1.5 py-0.5 rounded border border-emerald-200 font-bold whitespace-nowrap" title="公式の締切として入力された日付です">公式締切</span>';
+            if (t.dateType === 'estimate') return '<span class="bg-slate-100 text-slate-500 text-[10px] px-1.5 py-0.5 rounded border border-slate-200 font-bold whitespace-nowrap" title="開催日などから計算した目安です。公式の締切を確認してください">目安</span>';
+            return '';
+        }
 
         let app, auth, db, provider, storage;
         let currentUser = null;
@@ -770,7 +921,14 @@
             await window.customAlert("テスト用の管理者モードをONにしました。\nプロジェクト管理タブや保管庫タブでプロジェクトを開くと「アップロード」ボタンが表示されます。");
         };
 
+        // スプレッドシート保存は、ADMIN_EMAILS のアカウントで実際にログインしているときだけ許可する
+        // （「管理者としてテスト」では許可しない）
+        window.canBackupToSheets = () => !!(currentUser && !currentUser.isAnonymous && currentUser.email && ADMIN_EMAILS.includes(currentUser.email));
+
         function updateAdminStatus() {
+            const sheetsBtn = document.getElementById('sheets-backup-btn');
+            if (sheetsBtn) sheetsBtn.classList.toggle('hidden', !window.canBackupToSheets());
+
             if (currentUser && currentUser.email) {
                 window.isAdmin = window.forceAdmin || ADMIN_EMAILS.includes(currentUser.email);
             } else {
@@ -859,27 +1017,7 @@
                 try { 
                     window.projects = JSON.parse(savedData); 
                     let migrated = false;
-                    window.projects.forEach(p => {
-                        if ((p.projectType === 'conference' || p.projectType === 'paper') && p.peerReview === '査読有') {
-                            let d = new Date(p.startDate);
-                            if (p.projectType === 'conference') {
-                                d.setDate(d.getDate() - 90);
-                            }
-                            d.setMonth(d.getMonth() + 2);
-                            const correctDueDate = d.toISOString().split('T')[0];
-
-                            const existingTask = p.tasks.find(t => t.name === '査読結果通知');
-                            if (!existingTask) {
-                                p.tasks.push({ id: 't_' + Math.random().toString(36).substr(2, 9), name: '査読結果通知', dueDate: correctDueDate, completed: false, priority: 0 });
-                                p.tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
-                                migrated = true;
-                            } else if (existingTask.dueDate !== correctDueDate) {
-                                existingTask.dueDate = correctDueDate;
-                                p.tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
-                                migrated = true;
-                            }
-                        }
-                    });
+                    window.projects.forEach(p => { if (ensureReviewNoticeTask(p)) migrated = true; });
                     if (migrated) {
                         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(window.projects));
                     }
@@ -895,28 +1033,8 @@
                 let synced = [];
                 snapshot.forEach(document => { 
                     let p = { id: document.id, ...document.data() }; 
-                    if ((p.projectType === 'conference' || p.projectType === 'paper') && p.peerReview === '査読有') {
-                        let d = new Date(p.startDate);
-                        if (p.projectType === 'conference') {
-                            d.setDate(d.getDate() - 90);
-                        }
-                        d.setMonth(d.getMonth() + 2);
-                        const correctDueDate = d.toISOString().split('T')[0];
-
-                        const existingTask = p.tasks.find(t => t.name === '査読結果通知');
-                        let needsUpdate = false;
-                        if (!existingTask) {
-                            p.tasks.push({ id: 't_' + Math.random().toString(36).substr(2, 9), name: '査読結果通知', dueDate: correctDueDate, completed: false, priority: 0 });
-                            needsUpdate = true;
-                        } else if (existingTask.dueDate !== correctDueDate) {
-                            existingTask.dueDate = correctDueDate;
-                            needsUpdate = true;
-                        }
-                        
-                        if (needsUpdate) {
-                            p.tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
-                            setDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'projects', p.id), p);
-                        }
+                    if (ensureReviewNoticeTask(p)) {
+                        setDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'projects', p.id), p);
                     }
                     synced.push(p); 
                 });
@@ -1015,6 +1133,11 @@
             setVal('simConfEndDate', p.endDate || p.startDate);
             setVal('simConfLocation', p.location);
             setVal('simConfUrl', p.url);
+            const dl = p.deadlines || {};
+            setVal('simConfDlApply', dl.apply);
+            setVal('simConfDlAbstract', dl.abstract);
+            setVal('simConfDlPaper', dl.paper);
+            setVal('simConfDlRegister', dl.register);
             window.syncEndDate('simConfStartDate', 'simConfEndDate');
         };
 
@@ -1024,6 +1147,8 @@
             
             let name, title = '', format = '', status = '', peerReview = '査読無', url = '', location = '', pages = '', proceedingsName = '', pageStart = '', pageEnd = '', startDate, endDate, memo = '', templates = [], pi = '', coi = '', collab = '';
             let customTasks = [];
+            const deadlines = {};
+            const readDeadline = (key, id) => { const v = document.getElementById(id).value; if (v) deadlines[key] = v; };
 
             if (type === 'conference') {
                 name = document.getElementById('simConfName').value;
@@ -1039,6 +1164,10 @@
                 memo = document.getElementById('simConfMemo').value;
                 startDate = document.getElementById('simConfStartDate').value; 
                 endDate = document.getElementById('simConfEndDate').value || startDate;
+                readDeadline('apply', 'simConfDlApply');
+                readDeadline('abstract', 'simConfDlAbstract');
+                readDeadline('paper', 'simConfDlPaper');
+                readDeadline('register', 'simConfDlRegister');
                 templates = TASK_TEMPLATES_CONF;
             } else if (type === 'attendance') {
                 name = document.getElementById('simAttName').value;
@@ -1047,6 +1176,7 @@
                 memo = document.getElementById('simAttMemo').value;
                 startDate = document.getElementById('simAttStartDate').value;
                 endDate = document.getElementById('simAttEndDate').value || startDate;
+                readDeadline('register', 'simAttDlRegister');
                 templates = TASK_TEMPLATES_ATTENDANCE;
             } else if (type === 'paper') {
                 name = document.getElementById('simPaperName').value;
@@ -1112,20 +1242,24 @@
             if (type === 'custom') {
                 tasks = customTasks; 
             } else {
+                const usesDeadlines = type === 'conference' || type === 'attendance';
                 tasks = templates.map(t => {
+                    const plan = usesDeadlines ? planTaskDate(t.name, startDate, deadlines) : null;
                     const baseDateStr = (t.base === 'end' && endDate) ? endDate : startDate;
-                    const d = new Date(baseDateStr);
-                    d.setDate(d.getDate() + t.offsetDays);
-                    return { id: 't_' + Math.random().toString(36).substr(2, 9), name: t.name, dueDate: d.toISOString().split('T')[0], completed: false, priority: 0 };
+                    return {
+                        id: newTaskId(), name: t.name,
+                        dueDate: plan ? plan.dueDate : shiftDate(baseDateStr, t.offsetDays),
+                        dateType: plan ? plan.dateType : '',
+                        completed: false, priority: 0
+                    };
                 });
-                if ((type === 'conference' || type === 'paper') && peerReview === '査読有') {
-                    let reviewNoticeDate = new Date(startDate);
-                    if (type === 'conference') {
-                        reviewNoticeDate.setDate(reviewNoticeDate.getDate() - 90);
-                    }
-                    reviewNoticeDate.setMonth(reviewNoticeDate.getMonth() + 2);
-                    tasks.push({ id: 't_' + Math.random().toString(36).substr(2, 9), name: '査読結果通知', dueDate: reviewNoticeDate.toISOString().split('T')[0], completed: false, priority: 0 });
+                if (type === 'conference') {
+                    ['発表要旨の提出', '発表予稿の提出'].forEach(n => {
+                        const plan = planTaskDate(n, startDate, deadlines);
+                        if (plan) tasks.push({ id: newTaskId(), name: n, dueDate: plan.dueDate, dateType: plan.dateType, completed: false, priority: 0 });
+                    });
                 }
+                ensureReviewNoticeTask({ projectType: type, peerReview, startDate, deadlines, tasks });
             }
 
             tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
@@ -1135,7 +1269,7 @@
                 projectType: type, name, presentationTitle: title, presentationFormat: format,
                 presentationStatus: status, pi, coi, collab, peerReview, pages,
                 proceedingsName, pageStart, pageEnd,
-                memo, url, location, startDate, endDate, tasks, 
+                memo, url, location, startDate, endDate, deadlines, tasks, 
                 importance: projImportance,
                 isExpanded: true, status: 'active', attachments: []
             };
@@ -1147,8 +1281,8 @@
             
             // リセット
             const formIds = [
-                'simConfName', 'simConfTitle', 'simConfStatus', 'simConfProceedingsName', 'simConfPageStart', 'simConfPageEnd', 'simConfUrl', 'simConfLocation', 'simConfMemo', 'simConfStartDate', 'simConfEndDate',
-                'simAttName', 'simAttLocation', 'simAttUrl', 'simAttMemo', 'simAttStartDate', 'simAttEndDate',
+                'simConfName', 'simConfTitle', 'simConfStatus', 'simConfProceedingsName', 'simConfPageStart', 'simConfPageEnd', 'simConfUrl', 'simConfLocation', 'simConfMemo', 'simConfStartDate', 'simConfEndDate', 'simConfDlApply', 'simConfDlAbstract', 'simConfDlPaper', 'simConfDlRegister',
+                'simAttName', 'simAttLocation', 'simAttUrl', 'simAttMemo', 'simAttStartDate', 'simAttEndDate', 'simAttDlRegister',
                 'simPaperName', 'simPaperTitle', 'simPaperStatus', 'simPaperPages', 'simPaperUrl', 'simPaperLocation', 'simPaperMemo', 'simPaperStartDate',
                 'simGrantName', 'simGrantTitle', 'simGrantPI', 'simGrantCoI', 'simGrantCollab', 'simGrantUrl', 'simGrantMemo', 'simGrantStartDate',
                 'simCustomName', 'simCustomSingleDate', 'simCustomStartDate', 'simCustomEndDate', 'simCustomLocation', 'simCustomPerson', 'simCustomMemo'
@@ -1246,6 +1380,7 @@
                     const t = p.tasks.find(x => x.id === tid); 
                     if (t && t.dueDate !== val) { 
                         t.dueDate = val; 
+                        t.dateType = 'manual';
                         p.tasks.sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate)); 
                         window.render(); 
                         await saveProject(p); 
@@ -1421,9 +1556,24 @@
                     const startEl = document.getElementById(`editStartDate_${id}`); if(startEl) p.startDate = startEl.value;
                     const endEl = document.getElementById(`editEndDate_${id}`); p.endDate = endEl ? (endEl.value || p.startDate) : p.startDate;
                     
+                    const newDeadlines = { ...(p.deadlines || {}) };
+                    const changedKeys = [];
+                    deadlineKeysFor(p.projectType).forEach(k => {
+                        const el = document.getElementById(`editDl_${k}_${id}`);
+                        if (!el || el.value === (newDeadlines[k] || '')) return;
+                        if (el.value) newDeadlines[k] = el.value; else delete newDeadlines[k];
+                        changedKeys.push(k);
+                    });
+                    let updatedCount = 0;
+                    if (changedKeys.length > 0) {
+                        p.deadlines = newDeadlines;
+                        updatedCount = applyDeadlineChanges(p, changedKeys);
+                    }
+
                     p.isEditing = false; 
                     window.render(); 
                     await saveProject(p);
+                    if (updatedCount > 0) await window.customAlert(`公式の締切を反映し、${updatedCount}件のタスクを更新・追加しました。`);
                 }
             } catch (err) {
                 console.error("saveEdit error:", err);
@@ -1451,15 +1601,18 @@
         };
 
         window.addReviewTasks = async function(pid) {
-            if(!(await window.customConfirm("査読対応タスクを追加しますか？"))) return;
             const p = window.projects.find(x => x.id === pid);
-            if(p){
-                REVIEW_TASKS.forEach(tpl => {
-                    const d = new Date(); d.setDate(d.getDate() + tpl.offsetDays);
-                    p.tasks.push({ id: 't_' + Math.random().toString(36).substr(2, 9), name: tpl.name, dueDate: d.toISOString().split('T')[0], completed: false, priority: 0 });
-                });
-                p.tasks.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate)); window.render(); await saveProject(p);
-            }
+            if (!p) return;
+            const missing = REVIEW_TASKS.filter(tpl => !p.tasks.some(t => t.name === tpl.name));
+            if (missing.length === 0) return await window.customAlert("査読対応タスクはすべて追加済みです。");
+            if (!(await window.customConfirm(`査読対応タスクを${missing.length}件追加しますか？\n期日は今日を起点に設定します（追加後に変更できます）。`))) return;
+            const today = getJSTDateStr();
+            missing.forEach(tpl => {
+                p.tasks.push({ id: newTaskId(), name: tpl.name, dueDate: shiftDate(today, tpl.offsetDays), completed: false, priority: 0 });
+            });
+            p.tasks.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+            window.render();
+            await saveProject(p);
         };
 
         window.switchTab = (id) => { window.currentTab = id; window.render(); };
@@ -1595,6 +1748,16 @@
 
                     ${(proj.projectType !== 'grant' && proj.projectType !== 'attendance') ? `
                         <div class="md:col-span-2">${proj.projectType === 'paper' ? '規定メモ(文字数等)' : '開催地 / 場所'}: <input type="text" id="editLocation_${proj.id}" value="${window.escapeHtml(proj.location || '')}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500"></div>
+                    ` : ''}
+
+                    ${deadlineKeysFor(proj.projectType).length > 0 ? `
+                        <div class="md:col-span-3 bg-emerald-50/60 border border-emerald-200 rounded-lg p-3">
+                            <p class="text-xs font-bold text-emerald-800 mb-1">公式の締切（任意）</p>
+                            <p class="text-xs text-slate-500 mb-2">入力・変更して保存すると、未完了タスクの期日に反映されます（完了済みのタスクは変わりません）。</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                ${deadlineKeysFor(proj.projectType).map(k => `<div>${DEADLINE_LABELS[k]}: <input type="date" id="editDl_${k}_${proj.id}" value="${window.escapeHtml((proj.deadlines || {})[k] || '')}" class="w-full p-2 border rounded bg-white text-base focus:outline-none focus:border-indigo-500"></div>`).join('')}
+                            </div>
+                        </div>
                     ` : ''}
 
                     <div>重要度: <select id="editImportance_${proj.id}" class="w-full p-2 border rounded text-base focus:outline-none focus:border-indigo-500">
@@ -1802,6 +1965,7 @@
                                         <div class="flex items-center gap-2">
                                             ${isOverdue ? '<span class="text-[10px] bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded font-black whitespace-nowrap border border-rose-200" title="期日を過ぎています">遅延</span>' : ''}
                                             ${impBadge}
+                                            ${getDateTypeBadge(t)}
                                             ${starBadge}
                                             <input type="text" value="${window.escapeHtml(t.name)}" readonly class="task-name-input w-full bg-transparent outline-none font-bold transition-colors ${t.completed?'line-through text-slate-400 font-medium': isOverdue ? 'text-rose-700' : 'text-slate-700'}">
                                         </div>
@@ -1859,6 +2023,7 @@
                             <label class="flex items-center gap-1 text-xs text-slate-500 ml-2 cursor-pointer font-bold">
                                 <input type="checkbox" id="cRecurToggle_${proj.id}" class="w-4 h-4 cursor-pointer accent-indigo-600"> 定期タスク
                             </label>
+                            ${proj.projectType === 'paper' ? `<button type="button" onclick="addReviewTasks('${proj.id}')" class="bg-amber-50 text-amber-700 border border-amber-200 px-3 py-2 rounded text-xs font-bold hover:bg-amber-100 transition" title="査読コメントの整理から再提出までのタスクをまとめて追加します">査読対応タスクを追加</button>` : ''}
                         </div>
                     </div>
                 </div>`;
@@ -1937,6 +2102,7 @@
                                 <div class="flex items-center gap-2">
                                     ${isOverdue ? '<span class="text-[10px] bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded font-black whitespace-nowrap border border-rose-200" title="期日を過ぎています">遅延</span>' : ''}
                                     ${impBadge}
+                                    ${getDateTypeBadge(t)}
                                     ${starBadge}
                                     <input type="text" value="${window.escapeHtml(t.name)}" readonly class="task-name-input w-full bg-transparent outline-none font-bold transition-colors ${t.completed?'line-through text-slate-400 font-medium': isOverdue ? 'text-rose-700' : 'text-slate-800'}">
                                 </div>
@@ -2140,6 +2306,7 @@ let isBackingUp = false;
 
 window.scheduleAutoBackup = () => {
     if (!GAS_BACKUP_URL) return;
+    if (!window.canBackupToSheets || !window.canBackupToSheets()) return;
     if (autoBackupTimer) clearTimeout(autoBackupTimer);
     autoBackupTimer = setTimeout(() => {
         window.backupToGoogleSheets(true);
@@ -2147,6 +2314,10 @@ window.scheduleAutoBackup = () => {
 };
 
 window.backupToGoogleSheets = async (silent = false) => {
+    if (!window.canBackupToSheets || !window.canBackupToSheets()) {
+        if (!silent && window.customAlert) await window.customAlert("スプレッドシート保存は、管理者のアカウントでログインしているときだけ使えます。");
+        return;
+    }
     if (!window.projects || window.projects.length === 0) {
         if (!silent) {
             if (window.customAlert) await window.customAlert("バックアップするデータがありません。");
