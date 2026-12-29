@@ -1252,7 +1252,9 @@
                 }
             } catch(e) { console.error("commitDateEdit error", e); }
         };
-        const GAS_BACKUP_URL = "https://script.google.com/macros/s/AKfycbzo6NhmPxrcJ_o-xGYIp-zDNgzAXkH7uYKV7KFecpynw76Yw3dRjKM2HL1QIKx5YY2u/exec";
+       
+        };
+ const GAS_BACKUP_URL = "https://script.google.com/macros/s/AKfycbzo6NhmPxrcJ_o-xGYIp-zDNgzAXkH7uYKV7KFecpynw76Yw3dRjKM2HL1QIKx5YY2u/exec";
 
         let autoBackupTimer = null;
         let isBackingUp = false;
@@ -1337,8 +1339,6 @@
                 }
             }
         };
-        };
-
         window.deleteTask = async (pid, tid) => {
             if(!(await window.customConfirm("このタスクを削除しますか？"))) return;
             const p = window.projects.find(x => x.id === pid);
