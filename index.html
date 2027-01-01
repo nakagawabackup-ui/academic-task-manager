@@ -2371,16 +2371,16 @@ window.backupToGoogleSheets = async (silent = false) => {
                 p.memo || ""
             ]);
           (p.tasks || []).forEach((t) => {
-    taskRows.push([
-        p.id || "",                  // 追加：プロジェクトID（プロジェクト一覧のA列と同じ）
-        p.name || "",
-        p.presentationTitle || "",   // 追加：発表タイトル（プロジェクト一覧の「タイトル・課題名」と同じ）
-        t.name || "",
-        t.dueDate || "",
-        t.completed ? "完了" : "未完了",
-        t.priority ?? "",            // ← 今の版の書き方のままでOK
-        t.memo || ""
-    ]);
+   taskRows.push([
+    p.id || "",
+    p.name || "",
+    p.presentationTitle || "",
+    t.name || "",
+    t.dueDate || "",
+    t.completed ? "完了" : "未完了",
+    t.priority ?? "",
+    t.memo || ""
+]);
 });
 
   });      
