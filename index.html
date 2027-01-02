@@ -2045,7 +2045,7 @@
                     if (window.timelineFilter === '1m' && dueDate > oneMonthLater) show = false;
                     if (window.timelineFilter === '2m' && dueDate > twoMonthsLater) show = false;
                     if (show) {
-                        all.push({...t, pId:p.id, pName:p.name, pType:p.projectType, pImportance: p.importance});
+                        all.push({...t, pId:p.id, pName:p.name, pTitle:p.presentationTitle, pType:p.projectType, pImportance: p.importance});
                     }
                 }
             }));
@@ -2085,6 +2085,8 @@
 
                             const isMemoOpen = !!window.taskMemoOpenIds[t.id];
                             const hasMemo = !!(t.memo && t.memo.trim());
+                            const titleChars = Array.from((t.pTitle || '').trim());
+                            const shortTitle = titleChars.length > 10 ? titleChars.slice(0, 10).join('') + '…' : titleChars.join('');
 
                             return `<tr class="hover:bg-slate-50 transition-colors ${isOverdue ? 'bg-rose-50/50' : ''}">
                             <td class="p-3 text-center cursor-pointer align-top ${taskImpBorder}" onclick="toggleTask('${t.pId}','${t.id}')">
@@ -2098,7 +2100,7 @@
                                 </div>
                             </td>
                             <td class="p-3 group align-top">
-                                <div class="text-xs font-bold text-slate-400 mb-0.5">${window.escapeHtml(t.pName)}</div>
+                                <div class="text-xs font-bold text-slate-400 mb-0.5">${window.escapeHtml(t.pName)}${shortTitle ? `<span class="ml-2 font-medium text-slate-500" title="${window.escapeHtml(t.pTitle)}">｜${window.escapeHtml(shortTitle)}</span>` : ''}</div>
                                 <div class="flex items-center gap-2">
                                     ${isOverdue ? '<span class="text-[10px] bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded font-black whitespace-nowrap border border-rose-200" title="期日を過ぎています">遅延</span>' : ''}
                                     ${impBadge}
